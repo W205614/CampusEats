@@ -16,7 +16,7 @@ RUN cd /workspace/campuseats-server/target && test -s bom.json && \
     sha256sum campuseats-server-1.1.1.jar bom.json | \
     sed 's/campuseats-server-1.1.1.jar/app.jar/; s/bom.json/sbom.cdx.json/' > runtime-manifest.sha256
 
-FROM eclipse-temurin:21.0.13_9-jre-alpine-3.24@sha256:82cf3d9ccbe1ed46252008d51b2f2329e6b9e8a2f4394c4bebefc3ea7f4b1372 AS runtime
+FROM eclipse-temurin:21.0.13.1_2-jre-alpine-3.24@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 AS runtime
 ARG RUNTIME_REFRESH=initial
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.revision=$SOURCE_REVISION

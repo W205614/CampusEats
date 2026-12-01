@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-后端使用 Java 21 和 Maven；前端使用与 [CI](.github/workflows/verify.yml) 一致的 Node.js 24.19.0，并保留 lockfile。PowerShell 脚本使用 PowerShell 7。运行后端集成测试需要可用的 Docker Linux 容器环境，Testcontainers 会创建独立 MySQL、Redis 等测试依赖。
+后端使用 Java 21 和 Maven；前端使用与 [CI](.github/workflows/verify.yml) 一致的 Node.js 24.22.3，并保留 lockfile。PowerShell 脚本使用 PowerShell 7。运行后端集成测试需要可用的 Docker Linux 容器环境，Testcontainers 会创建独立 MySQL、Redis 等测试依赖。
 
 从仓库根目录安装前端依赖：
 

@@ -2,6 +2,12 @@
 
 正式版本使用语义化标签，首个版本为 `v1.0.0`；源码提交 SHA 和同次成功 CI 制品用于精确识别构建。实际运行实例以镜像内容摘要、revision 与发布回执为准，验证入口见[当前版本记录](docs/verification/current.md)。
 
+## v1.1.3 · Server 和 Web 构建环境安全补丁
+
+- Server 升级至嵌入式 Tomcat 11.0.29 和 Temurin JRE 21.0.13.1+2。
+- Web 和 CI 使用 Node.js 24.22.3 构建，Web 运行层继续使用 Nginx 1.30.8。
+- 本次沿用应用构建元数据 1.1.1 和 Flyway V25。
+
 ## v1.1.2 · Web 安全补丁
 
 - 将 Web 运行镜像固定在 Nginx 1.30.8，修复 CVE-2026-132779。

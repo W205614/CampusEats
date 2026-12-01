@@ -58,7 +58,7 @@ cd CampusEats
 | --- | --- | --- |
 | **预构建应用镜像** | 直接体验已发布应用 | Git、PowerShell、Docker 与 Compose；Java/Web 拉取，MySQL/Redis 按项目配方本地构建；端口 `28104` |
 | **源码 Docker 构建** | 修改应用并构建自己的镜像 | 同上，Java/Maven/Node 在构建容器内；默认端口 `18083` |
-| **宿主源码开发** | Java 断点、前端热更新 | Java 21、Maven、Node.js `24.19.0`；Docker 提供独立 MySQL/Redis；Java `18084`、员工端 `5173/admin/`、H5 `5174/app/` |
+| **宿主源码开发** | Java 断点、前端热更新 | Java 21、Maven、Node.js `24.22.3`；Docker 提供独立 MySQL/Redis；Java `18084`、员工端 `5173/admin/`、H5 `5174/app/` |
 
 ### 拉取预构建应用镜像
 
@@ -149,7 +149,7 @@ flowchart LR
 
 ## 环境、配置与外部服务
 
-本轮使用 Windows、PowerShell **7.6.9** 与 Docker Desktop WSL2（Compose **5.7.0**）验收公开镜像和日常升级。Ubuntu 24.04 CI 构建并验证 `linux/amd64` 镜像。宿主开发使用 Java 21、Maven 3.9 和 Node.js 24.19.0。
+本轮使用 Windows、PowerShell **7.6.9** 与 Docker Desktop WSL2（Compose **5.7.0**）验收公开镜像和日常升级。Ubuntu 24.04 CI 构建并验证 `linux/amd64` 镜像。宿主开发使用 Java 21、Maven 3.9 和 Node.js 24.22.3。
 
 必要变量见 [.env.example](.env.example)，以下五项均需独立随机生成，不能保留占位符：
 

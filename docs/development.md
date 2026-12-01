@@ -69,7 +69,7 @@ Java 包名为 `com.campuseats`，应用入口为 `CampusEatsApplication`。模�
 
 ## 本地构建与前端开发
 
-首次 Docker 体验需要 Git、PowerShell 7、Docker 与 Compose，无需宿主 Java/Node。宿主开发按组件安装 Java 21、Maven 3.9.9 或 Node.js 24.19.0，使用 lockfile 安装前端依赖。本轮宿主 Java 的实际验证环境是 Windows、Java 21、PowerShell 7.6.9；Linux 宿主 Java、macOS 和其他架构未逐项验证。
+首次 Docker 体验需要 Git、PowerShell 7、Docker 与 Compose，无需宿主 Java/Node。宿主开发按组件安装 Java 21、Maven 3.9.9 或 Node.js 24.22.3，使用 lockfile 安装前端依赖。本轮宿主 Java 的实际验证环境是 Windows、Java 21、PowerShell 7.6.9；Linux 宿主 Java、macOS 和其他架构未逐项验证。
 
 <a id="host-source"></a>
 
