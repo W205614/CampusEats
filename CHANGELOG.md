@@ -5,7 +5,8 @@
 ## v1.1.3 · Server 和 Web 构建环境安全补丁
 
 - Server 升级至嵌入式 Tomcat 11.0.29 和 Temurin JRE 21.0.13.1+2。
-- Web 和 CI 使用 Node.js 24.22.3 构建，Web 运行层继续使用 Nginx 1.30.8。
+- Web 和 CI 使用 Node.js 24.22.3 构建。Alpine 更新时保留官方 Nginx 1.30.8 软件包，避免同版本号的发行版软件包覆盖容器配置。
+- 管理端构建依赖 minimatch 升级到 11.0.9，修复 CVE-2026-140008。
 - 本次沿用应用构建元数据 1.1.1 和 Flyway V25。
 
 ## v1.1.2 · Web 安全补丁
