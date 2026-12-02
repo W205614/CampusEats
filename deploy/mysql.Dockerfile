@@ -17,6 +17,7 @@ ADD --checksum=sha256:fb8ea9e1c937ef1e12e3b4553922db97c0ade4c3126badee2311e8b2b2
 ADD --checksum=sha256:32d348be4e546b191409f4374ef5c9cacf874c185136956b93e86977cf0ec9ad https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/rpm-libs-4.16.1.3-43.el9_9.x86_64.rpm /runtime-rpms/rpm-libs-4.16.1.3-43.el9_9.x86_64.rpm
 ADD --checksum=sha256:9661b1dfe6139d1b130e9762f2194630fae561225646f0fbe0a78bb24f908bff https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/xz-5.2.5-8.el9_9.1.x86_64.rpm /runtime-rpms/xz-5.2.5-8.el9_9.1.x86_64.rpm
 ADD --checksum=sha256:4b6bb6cf0294fa041116672550e986f5f8ea572a1ec59de5f49f3ffc85afc56f https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/xz-libs-5.2.5-8.el9_9.1.x86_64.rpm /runtime-rpms/xz-libs-5.2.5-8.el9_9.1.x86_64.rpm
+ADD --checksum=sha256:8ba774bbc930c441df492a80c894b37ed69729dcc6751ed096bfb5e434faddc9 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/sqlite-libs-3.34.1-12.el9_9.x86_64.rpm /runtime-rpms/sqlite-libs-3.34.1-12.el9_9.x86_64.rpm
 
 FROM mysql:8.4.13@sha256:a0225d1ea6631c8bc2385dc4c2faba17bbf1834ecf369e1659a9a382bd8d5dd7
 ARG SOURCE_REVISION=unknown
