@@ -19,8 +19,9 @@ RUN cd frontend/client && npm run test:toolchain && npm run typecheck && npm run
 
 FROM nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS runtime
 ARG RUNTIME_REFRESH=initial
+# Alpine also publishes an nginx package with the same version and a different directory layout.
 RUN test -n "$RUNTIME_REFRESH" && for attempt in 1 2 3; do \
-      apk upgrade --no-cache && exit 0; \
+      apk upgrade --no-cache --ignore nginx && exit 0; \
       [ "$attempt" = 3 ] && exit 1; \
       sleep 2; \
     done
