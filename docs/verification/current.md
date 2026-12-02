@@ -1,6 +1,16 @@
 # 当前版本验证与维护记录
 
-v1.1.2 是个人日常使用、学习和本机演示的正式版。点餐、合单、履约、售后、权限和账务已完成回归，后续按可复现故障、安全问题或明确需求维护。首次部署从 [v1.1.2 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.2) 的上手入口开始。
+v1.1.3 是个人日常使用、学习和本机演示的正式版。点餐、合单、履约、售后、权限和账务已完成回归，后续按可复现故障、安全问题或明确需求维护。首次部署从 [v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) 的上手入口开始。
+
+## v1.1.3 · 镜像与依赖安全更新
+
+2026-12-02 发布 v1.1.3。Server 使用 Tomcat 11.0.29 与 Temurin JRE 21.0.13.1+2，Web 使用 Node.js 24.22.3 构建并保留 Nginx 1.30.8-r1。前端依赖及 MySQL、Redis 镜像系统包更新见[变更记录](../../CHANGELOG.md)。Flyway 继续使用 V25，应用构建元数据为 1.1.1。
+
+| 范围 | 验证结果 |
+| --- | --- |
+| 源码与构建 | 361 项后端、96 项浏览器测试、双实例、独立恢复和四镜像扫描通过。[master CI](https://github.com/W205614/CampusEats/actions/runs/46819254929) · [Tag CI](https://github.com/W205614/CampusEats/actions/runs/46823745767) |
+| 安全与质量 | [master 安全检查](https://github.com/W205614/CampusEats/actions/runs/46819254922)和 [Tag 安全检查](https://github.com/W205614/CampusEats/actions/runs/46823745665)通过。 |
+| 公开镜像 | Java 和 Web 按摘要匿名拉取，配置摘要和解压层与 CI 制品相符。在独立空测试卷上通过冒烟、H5 登录及跨校区合单，模拟支付后回读到已支付。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/46824909001) · [验证附件](https://github.com/W205614/CampusEats/releases/download/v1.1.3/campuseats-v1.1.3-verification.json) |
 
 ## v1.1.2 · Web 安全补丁
 
