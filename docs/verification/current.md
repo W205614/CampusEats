@@ -9,8 +9,9 @@ v1.1.3 是个人日常使用、学习和本机演示的正式版。点餐、合�
 | 范围 | 验证结果 |
 | --- | --- |
 | 源码与构建 | 361 项后端、96 项浏览器测试、双实例、独立恢复和四镜像扫描通过。[master CI](https://github.com/W205614/CampusEats/actions/runs/46819254929) · [Tag CI](https://github.com/W205614/CampusEats/actions/runs/46823745767) |
-| 安全与质量 | [master 安全检查](https://github.com/W205614/CampusEats/actions/runs/46819254922)和 [Tag 安全检查](https://github.com/W205614/CampusEats/actions/runs/46823745665)通过。 |
-| 公开镜像 | Java 和 Web 按摘要匿名拉取，配置摘要和解压层与 CI 制品相符。在独立空测试卷上通过冒烟、H5 登录及跨校区合单，模拟支付后回读到已支付。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/46824909001) · [验证附件](https://github.com/W205614/CampusEats/releases/download/v1.1.3/campuseats-v1.1.3-verification.json) |
+| 安全与质量 | master 和 Tag 安全检查通过。2026-12-02 复核 CodeQL、Dependabot 和秘密扫描的未解决告警均为 0，保留既有审阅处置。两个公开摘要与日常 MySQL、Redis 内容摘要使用 Trivy 0.76.0 复扫，五项 OS/JAR 门禁发现数均为 0。[master 安全检查](https://github.com/W205614/CampusEats/actions/runs/46819254922) · [Tag 安全检查](https://github.com/W205614/CampusEats/actions/runs/46823745665) · [审阅范围](../security-review.md) |
+| 公开镜像 | Java 和 Web 按摘要匿名拉取，配置摘要和解压层与 CI 制品相符。在独立空测试卷上通过首次初始化、默认店铺模拟支付及自取核销。浏览器另实测跨校区合单、配送、自取及分次模拟退款，订单变价触发重新报价，越权请求被拒绝。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/46824909001) · [验证附件](https://github.com/W205614/CampusEats/releases/download/v1.1.3/campuseats-v1.1.3-verification.json) |
+| 源码首次启动 | 在 Windows Docker Desktop / WSL2 独立环境重新克隆 v1.1.3，构建四个 `linux/amd64` 镜像，从空卷初始化并通过冒烟和默认店铺首单验收。[源码 Docker 启动步骤](../../README.md#从源码构建-docker-镜像) |
 
 ## v1.1.2 · Web 安全补丁
 

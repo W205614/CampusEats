@@ -43,7 +43,17 @@ flowchart LR
 
 同一隔离旅程核对了优惠分摊、配送与自取、按商品分次退款及跨角色访问边界。[验证记录](docs/verification/current.md)。
 
-## 选择启动方式
+## 前置条件
+
+安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像和源码 Docker 路线均在 Windows Docker Desktop / WSL2、`linux/amd64` 容器上验收，Ubuntu 24.04 CI 也构建和验证 `linux/amd64`。其他宿主系统和 ARM64 未验收。两条 Docker 路线的 Java、Maven 和 Node.js 均由构建容器提供。
+
+| 路线 | 宿主依赖与入口 |
+| --- | --- |
+| **预构建应用镜像** | Java/Web 从 GHCR 拉取，MySQL/Redis 按本版配方本地构建，使用端口 `28104` |
+| **源码 Docker 构建** | 从固定版本构建全部四个镜像，使用端口 `28105` |
+| **宿主源码开发** | 另需 Java 21、Maven 3.9、Node.js `24.22.3`，Java `18084`、员工端 `5173/admin/`、H5 `5174/app/`。按[宿主开发指南](docs/development.md#host-source)配置和启动 |
+
+## 配置
 
 命令在项目根目录的 **PowerShell 7** 中执行；Windows 与 Linux 都使用 `pwsh`，无需切换 Bash 环境变量语法。先取得稳定版的 Compose、配置示例和脚本：
 
@@ -52,17 +62,34 @@ git clone --depth 1 --branch v1.1.3 https://github.com/W205614/CampusEats.git
 cd CampusEats
 ```
 
-`v1.1.3` 固定应用源码、Compose 和依赖镜像配方。源码归档携带打标签时的 README，首次部署可从 [v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) 获取本版摘要并按当前指南启动。已有数据环境请按[升级与恢复](docs/platform-deployment.md)保留原卷。
+`v1.1.3` 固定应用源码、Compose 和依赖镜像配方。该标签中保留了当时的 v1.1.2 上手文档，部署 v1.1.3 时请继续按本页操作，并从 Release 复制本版摘要。已有数据环境请按升级流程保留原卷。[v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) · [升级与恢复](docs/platform-deployment.md)。
 
-| 路线 | 适合谁 | 宿主依赖与入口 |
-| --- | --- | --- |
-| **预构建应用镜像** | 直接体验已发布应用 | Git、PowerShell、Docker 与 Compose；Java/Web 拉取，MySQL/Redis 按项目配方本地构建；端口 `28104` |
-| **源码 Docker 构建** | 修改应用并构建自己的镜像 | 同上，Java/Maven/Node 在构建容器内；默认端口 `18083` |
-| **宿主源码开发** | Java 断点、前端热更新 | Java 21、Maven、Node.js `24.22.3`；Docker 提供独立 MySQL/Redis；Java `18084`、员工端 `5173/admin/`、H5 `5174/app/` |
+默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
+
+**预构建镜像。** 按[镜像首次部署步骤](docs/platform-deployment.md#ghcr-start)生成随机凭据及 `.local/ghcr-demo/demo.env`，并填入两个应用镜像的不可变摘要。
+
+**源码 Docker 构建。** 在全新克隆中准备以下配置。已有 `.env` 请保留，后续使用原项目名与配置。确认端口 `28105` 和项目名 `campuseats-source-demo` 可用后执行：
+
+```powershell
+. ./scripts/secure-files.ps1
+if (Test-Path -LiteralPath .env) { throw '配置已存在，请继续使用原配置。' }
+$sourceConfig = (Get-Content .env.example -Raw).Replace('WEB_PORT=18083', 'WEB_PORT=28105').Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28105,http://127.0.0.1:28105')
+$sourceConfig = $sourceConfig.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:source-demo').Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:source-demo')
+$sourceConfig += "`nSERVER_IMAGE=campuseats-server:source-demo`nWEB_IMAGE=campuseats-web:source-demo`n"
+foreach ($purpose in @('root-password', 'app-password', 'redis-password', 'admin-signing-key', 'demo-password')) {
+  $random = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+  $sourceConfig = $sourceConfig.Replace("replace-with-random-$purpose", $random)
+}
+Write-SecureTextFile -Path (Join-Path $PWD '.env') -Content $sourceConfig
+$sourceConfig = $null
+$random = $null
+```
+
+此配置使用独立项目名、端口、镜像标签和数据卷，可以与维护者的 `campuseats-v1` 日常部署并存。更换端口时同时更新 `WEB_PORT` 和 `ALLOWED_ORIGINS`。
+
+## 启动
 
 ### 拉取预构建应用镜像
-
-先按[镜像首次部署步骤](docs/platform-deployment.md#ghcr-start)生成随机凭据及 `.local/ghcr-demo/demo.env`，其中指定本版本应用的不可变摘要。完成配置后：
 
 ```powershell
 $composeArgs = @('compose', '--env-file', '.local/ghcr-demo/demo.env', '-p', 'campuseats-ghcr-demo')
@@ -71,7 +98,7 @@ docker @composeArgs pull server web
 docker @composeArgs up -d --no-build --wait --wait-timeout 300
 ```
 
-访问[用户端](http://127.0.0.1:28104/)和[员工工作台](http://127.0.0.1:28104/admin/)。拉取只是准备步骤，四服务启动后，Java 通过 Flyway 初始化数据库和演示资料。
+首次启动时，Java 通过 Flyway 初始化数据库和演示资料。
 
 | 项目发布的应用镜像 | 已验证平台与职责 |
 | --- | --- |
@@ -82,22 +109,31 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 
 ### 从源码构建 Docker 镜像
 
-在全新源码目录中执行：
+使用上面准备的 `.env`：
 
 ```powershell
-pwsh -NoProfile -File ./scripts/start.ps1 -SkipVerify
-$composeArgs = @('compose')
+$composeArgs = @('compose', '--env-file', '.env', '-p', 'campuseats-source-demo')
+$revision = git rev-parse HEAD
+docker @composeArgs build --pull mysql redis
+docker @composeArgs build --pull --build-arg "SOURCE_REVISION=$revision" server
+docker buildx build --load --pull --build-arg "SOURCE_REVISION=$revision" -f deploy/web.Dockerfile -t campuseats-web:source-demo .
+docker @composeArgs up -d --no-build --wait --wait-timeout 300
 ```
 
-脚本生成随机凭据、`.env` 和 `.local/demo-credentials.txt`，构建并启动四服务。`-SkipVerify` 只跳过宿主 Maven 验证；这是**本地源码构建**。已有 CI 制品环境使用[制品升级流程](docs/platform-deployment.md#已采用-ci-制品的日常环境)。
-
-访问[用户端](http://127.0.0.1:18083/)和[员工工作台](http://127.0.0.1:18083/admin/)。首次构建需访问基础镜像、Maven、npm 与 Oracle 补丁来源，宿主无需 Java 或 Node。
+逐条执行，前一条构建成功后再继续。首次构建需访问基础镜像、Alpine、Maven、npm 与 Oracle 补丁来源。已有 CI 制品环境使用[制品升级流程](docs/platform-deployment.md#已采用-ci-制品的日常环境)。
 
 ### 在宿主运行源码
 
 按[宿主 Java 与独立数据库步骤](docs/development.md#host-source)准备依赖、变量、本地构建并启动 Java，再按[前端热更新](docs/development.md#frontend-dev)启动两端。Maven 只用于源码构建和开发进程，不提供 Maven 应用包下载或运行入口。
 
 微信小程序另行构建并导入微信开发者工具，见[小程序开发](docs/development.md#微信小程序)。服务端镜像不能替代客户端平台验收，编译通过不代表真机登录、支付和订阅消息已验证。
+
+## 访问
+
+| 路线 | 用户端 | 员工工作台 |
+| --- | --- | --- |
+| 预构建镜像 | [28104](http://127.0.0.1:28104/) | [28104/admin/](http://127.0.0.1:28104/admin/) |
+| 源码 Docker 构建 | [28105](http://127.0.0.1:28105/) | [28105/admin/](http://127.0.0.1:28105/admin/) |
 
 ### 状态、日志与暂停
 
@@ -111,17 +147,28 @@ docker @composeArgs stop --timeout 60
 
 首次部署应看到 `mysql`、`redis`、`server`、`web` 全部健康。停止保留数据；删除持久卷可能丢失数据库、Redis 或上传内容。日常启停见[维护指南](docs/operations.md#日常启停与排障)。
 
-## 登录并完成第一笔订单
+## 首次使用
 
 以下为全新数据库的演示模式，访问地址取决于所选路线。
 
-1. 使用平台账号 `admin` 登录员工工作台。镜像路线的初始密码在受保护配置的 `DEMO_ADMIN_PASSWORD` 中；源码启动脚本另生成 `.local/demo-credentials.txt`。已有账号不会因改环境变量自动重置密码。
-2. 在「校区与店铺」找到「默认店铺」，进入「营业配置」，确认营业时段，开启「接收新订单」并保存。新店默认关闭接单。
-3. 用户端点击「登录点餐」，选择演示用户，在「默认校区 → 默认店铺」加购，进入购物车，点击「选择此店」和「合并结算」。
-4. 选择「到店自取」，计算报价、提交订单，再点击「整批模拟支付」。体验配送时先添加该店所在校区的地址。
-5. 工作台退出 `admin`，以店长 `manager1` 和同一初始化口令登录并按提示改密，完成「接单备餐」「备餐完成」，用用户订单页的自取码核销，查看完成结果。新演示员工的初始口令均来自 `DEMO_ADMIN_PASSWORD`，已有员工继续使用各自当前密码。
+1. 使用平台账号 `admin` 登录员工工作台。初始口令为本路线配置中的 `DEMO_ADMIN_PASSWORD`。已有账号继续使用当前口令。
+2. 在「校区与店铺」找到「默认店铺」，进入「营业配置」，开启「接收新订单」并保存。演示时可把营业时段设为 `00:00-24:00`。
+3. 用户端点击「登录点餐」，选择「进入演示用户 1」。在「默认校区 → 默认店铺」对「番茄鸡蛋饭」点击「选餐」和「加入本店购物车」，进入购物车，点击「选择此店」和「合并结算」。
+4. 保持「到店自取」，点击「计算报价」「提交订单，随后付款」和「整批模拟支付」。体验配送时先添加该店所在校区的地址。
+5. 工作台退出 `admin`，以 `manager1` 和初始口令登录，改密后重新登录。在「订单履约」打开新订单，依次点击「接单备餐」「备餐完成」，再用用户订单页的 8 位取餐码核销。刷新用户订单确认已完成。
 
 平台也可创建独立体验账号，用户选择「独立账号登录」。更多角色与试用模式见[演示账号说明](docs/operations.md#演示账号)。
+
+## 常见问题
+
+| 现象 | 先检查 |
+| --- | --- |
+| 启动失败、端口冲突 | 所选端口是否占用、Docker 是否运行 Linux 容器、Compose 是否读取正确环境文件 |
+| 数据库或服务不健康 | 用上面的状态和日志命令定位，检查口令与原数据卷是否匹配 |
+| 镜像拉取失败 | GHCR 网络、完整镜像引用和 `amd64` 平台。确认 MySQL/Redis 依赖已构建 |
+| 构建时 Alpine 或 npm 下载中断 | 检查 Docker 的网络和代理连通性，恢复后重新执行出错的构建命令 |
+| 能登录但不能下单 | 店铺是否接单、是否在营业时段、配额和地址是否匹配、是否完成报价与模拟付款 |
+| 开发 API 失败 | `API_PROXY`、允许的 Origin、宿主数据库映射是否一致，前端是否误连日常后端 |
 
 ## 架构与源码入口
 
@@ -149,19 +196,7 @@ flowchart LR
 
 ## 环境、配置与外部服务
 
-本轮使用 Windows、PowerShell **7.6.9** 与 Docker Desktop WSL2（Compose **5.7.0**）验收公开镜像和日常升级。Ubuntu 24.04 CI 构建并验证 `linux/amd64` 镜像。宿主开发使用 Java 21、Maven 3.9 和 Node.js 24.22.3。
-
-必要变量见 [.env.example](.env.example)，以下五项均需独立随机生成，不能保留占位符：
-
-| 变量 | 用途 | 默认处理 |
-| --- | --- | --- |
-| `MYSQL_ROOT_PASSWORD` | 数据库管理与恢复 | 源码启动脚本生成随机值；镜像路线显式生成 |
-| `MYSQL_PASSWORD` | 应用访问 MySQL | 同上，不与 root 口令共用 |
-| `REDIS_PASSWORD` | Redis 认证 | 同上，独立值 |
-| `JWT_ADMIN_SECRET` | 签名与认证相关用途 | 同上，生成 32 随机字节，保密保存 |
-| `DEMO_ADMIN_PASSWORD` | 首次初始化演示员工 | 同上；已有账号保持原密码 |
-
-演示默认 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true`、`BIND_ADDRESS=127.0.0.1`。宿主 Java 不自动读取 Compose 的 `.env`，按[开发步骤](docs/development.md#host-source)设置数据库、Redis 与上传目录等变量。
+宿主 Java 按[开发步骤](docs/development.md#host-source)单独设置数据库、Redis 与上传目录等变量。
 
 微信付款退款、微信身份、腾讯云短信/COS 和订阅消息均为**可选外部接入**。默认缺少真实账号、授权、密钥、模板和资源，这些真实渠道不可用，模拟点餐可独立运行。接入可能产生服务费用，按[生产接入](docs/production-readiness.md)、[身份与通知](docs/identity-notifications.md)、[文件存储](docs/storage-integration.md)准备并真实验收。CLB/CVM、托管数据库和生产多实例方案是模板及接入指导，不能据此认定已生产部署。
 
@@ -182,14 +217,6 @@ npm run build:mp-weixin --prefix frontend/client
 ```
 
 CI、浏览器凭据与隔离测试步骤见[贡献指南](CONTRIBUTING.md)。本轮没有生产容量认证，历史合成负载测量只适用于当时版本、环境和方法。
-
-| 现象 | 先检查 |
-| --- | --- |
-| 启动失败、端口冲突 | 所选端口是否占用、Docker 是否运行 Linux 容器、Compose 是否读取正确环境文件 |
-| 数据库或服务不健康 | 用上面的状态/日志命令定位；检查口令与旧卷是否匹配，不删除卷来绕过错误 |
-| 镜像拉取失败 | GHCR 网络、完整仓库名、版本与 `amd64` 平台；MySQL/Redis 依赖是否已构建 |
-| 能登录但不能下单 | 店铺是否营业接单、配额/地址/校区是否匹配，是否完成报价与模拟付款 |
-| 开发 API 失败 | `API_PROXY`、允许的 Origin、宿主数据库映射是否一致，前端是否误连日常后端 |
 
 MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.1.3 继续使用 Flyway **V25**，沿用已有的取餐点和退款消息关联字段。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)。
 

@@ -4,7 +4,7 @@
 
 ## 演示账号
 
-全新演示库创建两个校区，每个校区有两家店。下列新员工的初始口令统一来自 `DEMO_ADMIN_PASSWORD`：源码启动脚本会另写入本机 `.local/demo-credentials.txt`；预构建镜像和宿主源码路线直接使用各自受保护环境配置中的值，不会自动生成该凭据文件。不要将其配置或内容提交。已有员工继续使用各自当前密码，不因修改环境变量重置。
+全新演示库创建两个校区，每个校区有两家店。下列新员工的初始口令统一来自各路线配置中的 `DEMO_ADMIN_PASSWORD`。维护者若对默认项目 `campuseats-v1` 使用 `start.ps1`，脚本还会生成受保护的 `.local/demo-credentials.txt`。已有员工继续使用各自当前密码。配置和凭据只在本机保存。
 
 | 角色       | 账号                                             |
 | ---------- | ------------------------------------------------ |
@@ -28,7 +28,7 @@
 | `start.ps1` 提示当前环境已采用 CI 制品         | 日常启停使用下方命令；升级使用 `download-release.ps1`、`release.ps1`，按[CI 制品发布说明](platform-deployment.md#已采用-ci-制品的日常环境)核对来源和依赖镜像 |
 | 服务已启动，`ops-check.ps1` 提示无近期验证备份 | 本机备份按当前策略停用，该项会返回非零；逐项检查 `issues`，不要把其它服务、任务或数据异常当作同一原因                                                        |
 
-以下命令均在项目根目录执行：
+以下命令用于维护者本机的 `campuseats-v1` 环境，从项目根目录执行。新用户按首页相应路线保留 `--env-file` 和 `-p` 参数。
 
 ```powershell
 # 查看全部容器，包括已停止的服务
@@ -145,7 +145,7 @@ pwsh -NoProfile -File ./scripts/ops-run.ps1 -Action Backup
 ```powershell
 pwsh -NoProfile -File ./scripts/scan-images.ps1 `
   -ServerImage campuseats-server:v1 -WebImage campuseats-web:v1 `
-  -MySqlImage <当前MySQL镜像ID> -RedisImage <当前Redis镜像ID> `
+  -MySqlImage '<当前MySQL镜像ID>' -RedisImage '<当前Redis镜像ID>' `
   -OutputDirectory .local/security
 ```
 

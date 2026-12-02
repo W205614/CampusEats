@@ -6,7 +6,7 @@
 
 ## 从 GHCR 首次部署
 
-这一路线用于全新独立演示。按[首页的克隆命令](../README.md#选择启动方式)取得 v1.1.3 源码，从 [v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) 复制 Java 和 Web 的镜像摘要，再在项目根目录的 PowerShell 7 中按本节生成配置。
+这一路线用于全新独立演示。按[首页的克隆命令](../README.md#配置)取得 v1.1.3 源码，从 [v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) 复制 Java 和 Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。
 
 ```powershell
 . ./scripts/secure-files.ps1
@@ -33,7 +33,7 @@ $random = $null
 
 然后执行首页[拉取预构建应用镜像](../README.md#拉取预构建应用镜像)的依赖构建、应用拉取及四服务启动命令。不要对这个镜像环境调用会重新构建应用的 `start.ps1`。MySQL/Redis 的本地镜像标签与默认源码环境分开；它们需要按当前 Dockerfile 下载固定基础镜像与安全补丁，不能用任意同名第三方镜像替代。
 
-Release 提供两个应用镜像的摘要和验收记录。首次演示需要网络获取依赖，宿主无需安装 Maven、Java 或 Node.js。
+Release 提供两个应用镜像的摘要和验收记录。首次演示需要网络获取依赖，宿主无需安装 Maven、Java 或 Node.js。若改用源码构建，按[源码 Docker 路线](../README.md#从源码构建-docker-镜像)使用独立项目 `campuseats-source-demo` 和端口 `28105`。
 
 四服务健康后访问 `http://127.0.0.1:28104/` 和 `/admin/`。平台账号为 `admin`，初始口令在受保护配置的 `DEMO_ADMIN_PASSWORD` 中；本路线不生成 `demo-credentials.txt`，不要将环境文件或凭据截图提交。重启继续使用原配置，不重新生成数据库口令。其他 demo 员工的首次密码与改密要求见[演示账号](operations.md#演示账号)。
 

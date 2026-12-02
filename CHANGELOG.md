@@ -8,7 +8,7 @@
 - Web 和 CI 使用 Node.js 24.22.3 构建。Alpine 更新时保留官方 Nginx 1.30.8 软件包，避免同版本号的发行版软件包覆盖容器配置。
 - 管理端构建依赖 minimatch 升级到 11.0.9，修复 CVE-2026-140008。
 - 用户端工具链升级 ws 8.23.0 和 terser 5.51.3，修复 WebSocket 和源码映射相关安全告警。
-- MySQL 镜像更新 Oracle Linux sqlite-libs，Redis 镜像更新 Alpine 系统包及 OpenSSL。
+- MySQL 镜像更新 Oracle Linux `sqlite-libs` 至 `3.34.1-12.el9_9`。Redis 镜像更新 Alpine 系统包，包含 OpenSSL 库 `3.5.10-r0` 和 zlib `1.4-r0`。
 - 本次沿用应用构建元数据 1.1.1 和 Flyway V25。
 
 ## v1.1.2 · Web 安全补丁
