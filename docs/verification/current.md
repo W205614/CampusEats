@@ -1,6 +1,17 @@
 # 当前版本验证与维护记录
 
-v1.1.3 是个人日常使用、学习和本机演示的正式版。点餐、合单、履约、售后、权限和账务已完成回归，后续按可复现故障、安全问题或明确需求维护。首次部署从 [v1.1.3 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.3) 的上手入口开始。
+v1.1.4 是个人日常使用、学习和本机演示的正式版。首次部署从 [v1.1.4 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.4) 开始。后续按可复现故障、安全问题或明确需求维护。
+
+## v1.1.4 · 地址、售后与依赖修复
+
+2026-12-06 发布 v1.1.4。H5 等待校区加载后才开放新增地址，避免过早请求楼栋导致会话清除。员工工作台在正在刷新售后列表时禁用处理按钮。前端依赖和 MySQL 镜像的 Oracle Linux 补丁见[变更记录](../../CHANGELOG.md)。应用制品来自 `200297a`，Flyway 仍为 V25，应用及小程序构建元数据为 1.1.1。
+
+| 范围 | 验证结果 |
+| --- | --- |
+| 源码与构建 | 361 项后端测试、96 项浏览器测试、接口契约、双实例、独立恢复和四镜像扫描通过。[master CI](https://github.com/W205614/CampusEats/actions/runs/47612562822) · [Tag CI](https://github.com/W205614/CampusEats/actions/runs/47614933466) |
+| 安全与质量 | master、Tag 安全检查通过。2026-12-06 复核 CodeQL、Dependabot 和秘密扫描的未解决告警均为 0。[master 安全检查](https://github.com/W205614/CampusEats/actions/runs/47612562847) · [Tag 安全检查](https://github.com/W205614/CampusEats/actions/runs/47614933444) |
+| 公开镜像 | Server、Web 按 `linux/amd64` 摘要匿名拉取，配置摘要和解压层与同次 CI 制品一致。全新隔离数据卷完成初始化、冒烟及两条浏览器旅程，覆盖 H5 地址、跨校区合单、模拟支付与退款、配送和履约超时跟进。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/47615305932) · [验证附件](https://github.com/W205614/CampusEats/releases/download/v1.1.4/campuseats-v1.1.4-verification.json) |
+| 本机日常 | 四服务换为同次 CI 制品，沿用原 MySQL、Redis 和上传卷及非镜像配置。复核 69 张原表与 10 个上传文件。冷启动通过冒烟、运营检查和平台管理员、用户的只读浏览器复验，随后四服务恢复停止。 |
 
 ## v1.1.3 · 镜像与依赖安全更新
 
