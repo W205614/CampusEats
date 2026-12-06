@@ -8,6 +8,7 @@
 - 刷新售后列表或提交期间禁用处理按钮，操作可用时恢复。
 - 浏览器回归验证接单超时的异常生成、平台跟进和接单后解除，并记录接口错误与页面断言。
 - 管理端构建使用 `minimatch 11.0.10`，用户端使用 `vue-i18n 11.4.22`，修复依赖审计命中的问题。
+- MySQL 8.4.13 镜像安装 Oracle Linux 的 `libgcc`、`libstdc++` 和 `libmodulemd` 补丁，保留 SHA-256 与 RPM 签名校验。[GCC 公告](https://linux.oracle.com/errata/ELSA-2026-98475.html) · [libmodulemd 公告](https://linux.oracle.com/errata/ELSA-2026-106120.html)
 - 继续使用 Flyway V25 和应用构建元数据 1.1.1。
 
 ## v1.1.3 · Server 和 Web 构建环境安全补丁
