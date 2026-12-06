@@ -322,8 +322,29 @@ test('four roles complete a delivery handover, track a refund through messages a
     );
     let courierSession = await firstStaff(courier, staff.courier.username, staff.courier.initial);
 
-    await customer.goto('/app/pages/addresses/index');
-    await customer.getByText('新增地址', { exact: true }).click();
+    let releaseCampuses!: () => void;
+    const campusesGate = new Promise<void>((resolve) => {
+      releaseCampuses = resolve;
+    });
+    await customer.route(
+      '**/api/v1/user/campuses',
+      async (route) => {
+        await campusesGate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const addAddress = customer.getByText('新增地址', { exact: true });
+    const campusesRequest = customer.waitForRequest('**/api/v1/user/campuses');
+    try {
+      await customer.goto('/app/pages/addresses/index');
+      await campusesRequest;
+      await expect(addAddress).toHaveAttribute('disabled');
+    } finally {
+      releaseCampuses();
+    }
+    await expect(addAddress).not.toHaveAttribute('disabled');
+    await addAddress.click();
     await choose(customer, customer.getByText('校区：', { exact: false }), names.campus);
     await choose(customer, customer.getByText('楼栋：', { exact: false }), names.building);
     const addressFields = customer.locator('uni-view.modal input');
@@ -349,6 +370,7 @@ test('four roles complete a delivery handover, track a refund through messages a
       const cart = customer
         .locator('uni-view.card')
         .filter({ has: customer.getByText(names.campus + ' · ' + names.store, { exact: true }) });
+      await expect(cart).toBeVisible();
       if (await cart.getByText('选择此店', { exact: true }).count())
         await cart.getByText('选择此店', { exact: true }).click();
       await customer.getByText('合并结算 1 家店', { exact: true }).click();
@@ -711,24 +733,47 @@ test('four roles complete a delivery handover, track a refund through messages a
     await expect(platform.getByTestId('finance-reconciliation')).toContainText('账目一致');
     await capture(platform, '06-platform-reconciliation');
 
-    await platform.goto('/admin/service-operations');
-    const exceptionRow = () =>
-      platform.locator('.el-table__body tr').filter({ hasText: timeoutOrder.number });
-    await expect(async () => {
-      await platform.getByRole('button', { name: '刷新', exact: true }).click();
-      await expect(exceptionRow()).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 85000, intervals: [5000] });
-    await exceptionRow().getByRole('button', { name: '确认处理', exact: true }).click();
+    type OrderException = { id: string; orderId: string; kind: string; stage: string };
+    const findOverdue = (page: CursorPage<OrderException>) =>
+      page.records.find(
+        (row) =>
+          row.orderId === timeoutOrder.id &&
+          row.kind === 'STAGE_OVERDUE' &&
+          row.stage === 'WAIT_ACCEPT',
+      );
+    const exceptionsPath = '/merchant/stores/' + store.id + '/order-exceptions/page';
+    await expect
+      .poll(
+        async () => {
+          const page = await call<CursorPage<OrderException>>(
+            request,
+            exceptionsPath + '?state=OPEN',
+            a,
+          );
+          return Boolean(findOverdue(page));
+        },
+        {
+          message: 'The fulfillment job opens an exception for the unaccepted order',
+          timeout: 85000,
+          intervals: [5000],
+        },
+      )
+      .toBe(true);
+    const exceptions = await ui<CursorPage<OrderException>>(platform, exceptionsPath, 'GET', () =>
+      platform.goto('/admin/service-operations'),
+    );
+    const exception = findOverdue(exceptions);
+    expect(exception, 'The workbench loads the pending exception').toBeDefined();
+    const exceptionId = exception!.id;
+    const exceptionRow = platform
+      .getByRole('row')
+      .filter({ has: platform.getByRole('cell', { name: timeoutOrder.number, exact: true }) });
+    await expect(exceptionRow.getByText('待接单', { exact: true })).toBeVisible();
+    await exceptionRow.getByRole('button', { name: '确认处理', exact: true }).click();
     const followup = platform.getByRole('dialog', { name: '确认跟进异常', exact: true });
     await followup
       .getByPlaceholder('说明已联系的人员和下一步处理安排')
       .fill('已联系商家，马上接单备餐');
-    const exception = await call<CursorPage<{ id: string; orderId: string }>>(
-      request,
-      '/platform/order-exceptions/page?storeId=' + store.id + '&state=OPEN',
-      a,
-    );
-    const exceptionId = exception.records.find((row) => row.orderId === timeoutOrder.id)!.id;
     await ui(platform, '/order-exceptions/' + exceptionId + '/acknowledge', 'POST', () =>
       followup.getByRole('button', { name: '确认处理', exact: true }).click(),
     );

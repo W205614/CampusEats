@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { test, expect, call, password } from './helpers';
-import { selectAuthorizedStore, selectStaffOption } from './journey-selectors';
+import { openNewAddress, selectAuthorizedStore, selectStaffOption } from './journey-selectors';
 import { candidateSource } from './candidate-source';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import type { Session } from '../../contracts/models';
@@ -374,7 +374,7 @@ test('authorization and inbox context: real staff revocation and cross-campus me
     await expect(campusPicker).not.toContainText('请选择');
     await chooseUser(customer, campusPicker, names.campusB);
     await customer.goto('/app/pages/addresses/index');
-    await customer.getByText('新增地址', { exact: true }).click();
+    await openNewAddress(customer);
     await chooseUser(customer, customer.getByText('校区：', { exact: false }), names.campusB);
     await chooseUser(customer, customer.getByText('楼栋：', { exact: false }), names.building);
     const address = customer.locator('uni-view.modal input');

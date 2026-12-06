@@ -1,5 +1,12 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export async function openNewAddress(page: Page) {
+  await page
+    .getByText('新增地址', { exact: true })
+    .and(page.locator('uni-button:not([disabled])'))
+    .click();
+}
+
 async function openListbox(page: Page, select: Locator) {
   await expect(select).toHaveCount(1);
   // Element Plus overlays the input with the displayed selection. Its combobox

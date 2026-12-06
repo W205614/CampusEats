@@ -24,6 +24,7 @@ async function load() {
   }
 }
 async function loadBuildings() {
+  if (!campus.value) return;
   try {
     buildings.value = await api<typeof buildings.value>('/campuses/' + campus.value + '/buildings');
   } catch (e) {
@@ -67,7 +68,7 @@ onShow(load);
   <view class="screen">
     <view class="title">校园收货地址</view>
     <view class="subtitle">每家店只能配送到所在校区；跨校区合单可逐店选择地址。</view>
-    <button class="primary" @click="edit()">新增地址</button>
+    <button class="primary" :disabled="!campus" @click="edit()">新增地址</button>
     <view class="card" v-for="a in addresses" :key="a.id">
       <view
         >{{ campuses.find((c) => c.id === a.campusId)?.name || '历史校区' }} · {{ a.buildingName }}

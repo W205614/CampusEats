@@ -177,6 +177,30 @@ npm run dev:h5 --prefix frontend/client
 
 工作台与 H5 开发服务器直接读取仓库的 `deploy/dish.svg`，提供 `/demo-images/dish.svg`，无需为演示图片启动后端或 Docker。API 与上传文件仍通过 `API_PROXY` 访问所选后端；不要将日常库用于写入式自动测试。
 
+### Docker 浏览器回归
+
+为回归准备独立的 Compose 项目、回环端口、演示凭据和测试卷。隔离环境文件应指定四个待验证镜像和 `WEB_PORT`，并启用后台任务及模拟支付。启动时等待四个服务健康，Playwright 退出后再停止同一个 Compose 项目。测试期间提前停机会同时影响页面导航和已打开页面的接口请求。
+
+```powershell
+$testCompose = @('compose', '--env-file', '.local/browser-test/compose.env', '-p', 'campuseats-browser-test', '-f', 'compose.yaml')
+docker @testCompose up -d --no-build --pull never --wait --wait-timeout 300
+if ($LASTEXITCODE -ne 0) { throw '浏览器验收环境启动失败' }
+
+# URL 使用隔离端口，CANDIDATE_SHA 使用待验证镜像对应的应用提交。
+# 从隔离环境文件读取 ADMIN_PASSWORD，不输出口令。
+$env:BASE_URL = 'http://127.0.0.1:18183'
+$env:CANDIDATE_SHA = (git rev-parse 'v1.1.4^{commit}').Trim() # 以 v1.1.4 镜像为例
+$demoPassword = Select-String -LiteralPath '.local/browser-test/compose.env' -Pattern '^DEMO_ADMIN_PASSWORD='
+$env:ADMIN_PASSWORD = $demoPassword.Line.Split('=', 2)[1]
+try {
+  npm run test --prefix frontend/admin
+  if ($LASTEXITCODE -ne 0) { throw '浏览器回归失败，检查 .local/playwright-report' }
+} finally {
+  Remove-Item Env:ADMIN_PASSWORD,Env:BASE_URL,Env:CANDIDATE_SHA
+  docker @testCompose stop --timeout 60
+}
+```
+
 ## 微信小程序
 
 1. 构建后将 `frontend/client/dist/build/mp-weixin/` 导入微信开发者工具。

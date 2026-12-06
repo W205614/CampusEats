@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { test, expect, call, password } from './helpers';
+import { openNewAddress } from './journey-selectors';
 import type { Page, BrowserContext } from '@playwright/test';
 import type { Session } from '../../contracts/models';
 import type { Aftersale, Cart, Checkout, Order, Quote, Coupon } from '../../contracts/platform';
@@ -237,8 +238,11 @@ test('browser journey: meal selection, delivery, partial refund and platform int
     await customer.goto('/');
     await expect(customer).toHaveURL(/\/app\//);
     await customer.getByRole('link', { name: '登录点餐', exact: true }).click();
+    await expect(customer).toHaveURL(/\/app\/pages\/login\/index$/);
+    const demoLogin = customer.getByRole('button', { name: '进入演示用户 2', exact: true });
+    await expect(demoLogin).toBeEnabled();
     const user = await postFromUI<Session>(customer, '/user/auth/demo', () =>
-      customer.getByRole('button', { name: '进入演示用户 2', exact: true }).click(),
+      demoLogin.click(),
     );
     const u = user.token;
     await expect(customer.getByText('校园好店，', { exact: false })).toBeVisible();
@@ -265,7 +269,7 @@ test('browser journey: meal selection, delivery, partial refund and platform int
     });
 
     await customer.goto('/app/pages/addresses/index');
-    await customer.getByText('新增地址', { exact: true }).click();
+    await openNewAddress(customer);
     await choose(customer, '校区：', names.campus);
     await choose(customer, '楼栋：', names.building);
     const addressFields = customer.locator('uni-view.modal input');

@@ -683,8 +683,10 @@ onUnmounted(() => {
         >
       </div>
       <div class="toolbar" v-if="a.state === 'PENDING' || (platform && a.state === 'ESCALATED')">
-        <el-button type="primary" @click="decide(a, true)">同意退款 / 取消</el-button>
-        <el-button @click="decide(a, false)">拒绝并说明</el-button>
+        <el-button type="primary" :disabled="loading || busy" @click="decide(a, true)"
+          >同意退款 / 取消</el-button
+        >
+        <el-button :disabled="loading || busy" @click="decide(a, false)">拒绝并说明</el-button>
       </div>
     </article>
     <p v-if="!aftersales.length" class="muted">暂无售后申请。</p>

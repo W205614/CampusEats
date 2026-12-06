@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { test, expect, call, password } from './helpers';
+import { openNewAddress } from './journey-selectors';
 import { candidateSource } from './candidate-source';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import type { Session } from '../../contracts/models';
@@ -366,7 +367,7 @@ test('staff rotate passwords, active deliveries keep their policy and expired co
     await capture(customer, '02-user-claimed-coupon-before-expiry');
 
     await customer.goto('/app/pages/addresses/index');
-    await customer.getByText('新增地址', { exact: true }).click();
+    await openNewAddress(customer);
     await choose(customer, customer.getByText('校区：', { exact: false }), names.campus);
     await choose(customer, customer.getByText('楼栋：', { exact: false }), names.building);
     const address = customer.locator('uni-view.modal input');

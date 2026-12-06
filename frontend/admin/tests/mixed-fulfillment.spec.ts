@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { BrowserContext, Page, Locator } from '@playwright/test';
 import { test, expect, call, asSession } from './helpers';
+import { openNewAddress } from './journey-selectors';
 import type { Session } from '../../contracts/models';
 import type { Aftersale, Cart, Checkout, Coupon, Order, Quote } from '../../contracts/platform';
 
@@ -373,7 +374,7 @@ test('browser cross-campus mixed fulfillment preserves coupon cents, repeated pa
       );
     }
     await customer.goto('/app/pages/addresses/index');
-    await customer.getByText('新增地址', { exact: true }).click();
+    await openNewAddress(customer);
     await choose(customer, customer.getByText('校区：', { exact: false }), names.campusA);
     await choose(customer, customer.getByText('楼栋：', { exact: false }), names.building);
     const fields = customer.locator('uni-view.modal input');
