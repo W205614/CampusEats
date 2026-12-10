@@ -7,6 +7,7 @@
 - Prometheus 在实例可抓取、采集有效性指标缺失时触发告警。关键告警的触发、恢复和缺失样本检查纳入 CI。
 - 平台待核对支付列表展示处理失败次数、最近更新时间及关单请求状态，便于核对原支付单。
 - 增加控制 Redis 和缓存 Redis 的慢响应、断连与恢复测试，验证敏感写入保护、菜单降级和恢复后的下单幂等。
+- 更新 MySQL 8.4.13 镜像中的 Oracle Linux GLib、Zstandard 和 RPM，保留 SHA-256 与 RPM 签名校验。[GLib 公告](https://linux.oracle.com/errata/ELSA-2026-109517.html) · [Zstandard 公告](https://linux.oracle.com/errata/ELSA-2026-109348.html) · [RPM 公告](https://linux.oracle.com/errata/ELSA-2026-111400.html)
 - 数据库使用 Flyway V25，应用构建元数据为 1.1.1。
 
 ## v1.1.4 · 地址与售后操作修复
