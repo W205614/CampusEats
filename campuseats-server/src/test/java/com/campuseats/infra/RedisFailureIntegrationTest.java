@@ -171,23 +171,23 @@ class RedisFailureIntegrationTest {
     redisCommand(control, "FLUSHDB");
     redisCommand(cache, "FLUSHDB");
     String staff = token("/admin/auth/login", staffCredentials);
-    campus = send("/platform/campuses", staff, null, null).ok().get(0).get("id").asText();
+    campus = send("/platform/campuses", staff, null, null).ok().get(0).get("id").asString();
     productName = "Redis test " + UUID.randomUUID().toString().substring(0, 12);
     store =
         send("/platform/stores", staff,
                 Map.of("campusId", campus, "name", productName, "enabled", true, "open", true,
                     "deliveryFeeCents", 0, "packagingFeeCents", 0, "hours", List.of("00:00-24:00"), "phone", ""),
                 null)
-            .ok().get("id").asText();
+            .ok().get("id").asString();
     String category =
         send("/merchant/stores/" + store + "/categories", staff,
                 Map.of("name", productName, "type", 1, "sort", 1, "enabled", true), null)
-            .ok().get("id").asText();
+            .ok().get("id").asString();
     product =
         send("/merchant/stores/" + store + "/products/DISH", staff,
                 Map.of("name", productName, "categoryId", category, "price", "12.50",
                     "enabled", true, "image", "", "description", "", "flavors", List.of(), "components", List.of()), null)
-            .ok().get("id").asText();
+            .ok().get("id").asString();
   }
 
   @ParameterizedTest
@@ -197,7 +197,7 @@ class RedisFailureIntegrationTest {
     assertEquals("0", redisCommand(cache, "DBSIZE"));
     try (var outage = fault.apply(cacheLink)) {
       Response fallback = send(menu, null, null, null);
-      assertEquals(productName, fallback.ok().get(0).get("name").asText());
+      assertEquals(productName, fallback.ok().get(0).get("name").asString());
       assertTrue(cacheAccess.isOpen());
       assertEquals("0", redisCommand(cache, "DBSIZE"));
       assertFalse(token("/admin/auth/login", staffCredentials).isBlank());
@@ -205,7 +205,7 @@ class RedisFailureIntegrationTest {
       System.out.printf("cache %s: menu fallback %d ms%n", fault, fallback.elapsedMs());
     }
     long recovered = awaitRecovery(cacheAccess, () -> send(menu, null, null, null).ok());
-    assertEquals(productName, send(menu, null, null, null).ok().get(0).get("name").asText());
+    assertEquals(productName, send(menu, null, null, null).ok().get(0).get("name").asString());
     assertEquals("1", redisCommand(cache, "DBSIZE"));
     System.out.printf("cache %s: recovery %d ms%n", fault, recovered);
   }
@@ -217,18 +217,18 @@ class RedisFailureIntegrationTest {
     String cartPath = "/user/stores/" + store + "/cart";
     var cart = send(cartPath, user, null, null).ok();
     var added = send(cartPath + "/items", user,
-        Map.of("cartVersion", cart.get("cartVersion").asText(), "itemType", "DISH",
+        Map.of("cartVersion", cart.get("cartVersion").asString(), "itemType", "DISH",
             "itemId", product, "flavors", Map.of(), "delta", 1), null).ok();
-    var stores = List.of(Map.of("storeId", store, "cartVersion", added.get("cartVersion").asText(),
+    var stores = List.of(Map.of("storeId", store, "cartVersion", added.get("cartVersion").asString(),
         "fulfillment", "PICKUP"));
     var quote = send("/user/checkouts/preview", user, Map.of("stores", stores), null).ok();
-    var input = Map.of("stores", stores, "quoteHash", quote.get("quoteHash").asText());
+    var input = Map.of("stores", stores, "quoteHash", quote.get("quoteHash").asString());
     String key = UUID.randomUUID().toString();
     long checkouts = db.count("SELECT COUNT(*) FROM checkout");
     long reserved = db.count("SELECT COALESCE(SUM(reserved),0) FROM daily_quota");
     String menu = "/user/stores/" + store + "/products";
     Response baseline = send(menu, null, null, null);
-    assertEquals(productName, baseline.ok().get(0).get("name").asText());
+    assertEquals(productName, baseline.ok().get(0).get("name").asString());
     try (var outage = fault.apply(controlLink)) {
       Response blockedLogin = send("/admin/auth/login", null, staffCredentials, null);
       blockedLogin.rejects(503, "CONTROL_REDIS_UNAVAILABLE");
@@ -237,7 +237,7 @@ class RedisFailureIntegrationTest {
       send("/user/checkouts", user, input, key).rejects(503, "CONTROL_REDIS_UNAVAILABLE");
       assertEquals(checkouts, db.count("SELECT COUNT(*) FROM checkout"));
       assertEquals(reserved, db.count("SELECT COALESCE(SUM(reserved),0) FROM daily_quota"));
-      assertEquals(productName, send(menu, null, null, null).ok().get(0).get("name").asText());
+      assertEquals(productName, send(menu, null, null, null).ok().get(0).get("name").asString());
       verifyBudget(menu, 14);
       verifyBudget("/user/search?campusId=" + campus, 3);
       System.out.printf("control %s: baseline menu %d ms, rejected login %d ms%n",
@@ -249,8 +249,8 @@ class RedisFailureIntegrationTest {
       if (result.status() != 200) result.rejects(503, "CONTROL_REDIS_UNAVAILABLE");
     });
     assertFalse(token("/admin/auth/login", staffCredentials).isBlank());
-    String checkout = send("/user/checkouts", user, input, key).ok().get("id").asText();
-    assertEquals(checkout, send("/user/checkouts", user, input, key).ok().get("id").asText());
+    String checkout = send("/user/checkouts", user, input, key).ok().get("id").asString();
+    assertEquals(checkout, send("/user/checkouts", user, input, key).ok().get("id").asString());
     assertEquals(checkouts + 1, db.count("SELECT COUNT(*) FROM checkout"));
     assertEquals(reserved + 1, db.count("SELECT COALESCE(SUM(reserved),0) FROM daily_quota"));
     System.out.printf("control %s: recovery %d ms, one checkout and one reservation%n", fault, recovered);
@@ -279,7 +279,7 @@ class RedisFailureIntegrationTest {
   }
 
   private String token(String path, Map<String, ?> input) throws Exception {
-    return send(path, null, input, null).ok().get("token").asText();
+    return send(path, null, input, null).ok().get("token").asString();
   }
 
   private Response send(String path, String token, Object input, String key) throws Exception {
@@ -304,13 +304,13 @@ class RedisFailureIntegrationTest {
   record Response(int status, JsonNode body, long elapsedMs) {
     JsonNode ok() {
       assertEquals(200, status, body::toString);
-      assertEquals("OK", body.path("code").asText(), body::toString);
+      assertEquals("OK", body.path("code").asString(), body::toString);
       return body.path("data");
     }
 
     void rejects(int expectedStatus, String expectedCode) {
       assertEquals(expectedStatus, status, body::toString);
-      assertEquals(expectedCode, body.path("code").asText(), body::toString);
+      assertEquals(expectedCode, body.path("code").asString(), body::toString);
     }
   }
 }
