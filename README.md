@@ -8,7 +8,7 @@ CampusEats 面向校园点餐与食堂店铺管理：学生可以跨店选餐、
 
 它解决的是多店重复下单、优惠与费用难以核对、履约和售后分散的问题。当前定位为个人开发、学习和本机演示，默认监听回环地址，付款与退款使用模拟渠道。微信、腾讯云和多实例适配已有代码，真实商户、云端生产和小程序真机仍需单独验收。
 
-**v1.1.4** 修复新增地址时的登录会话问题，以及刷新售后列表时处理按钮可能无响应的问题。公开应用镜像和对应源码从正式版本的 Release 获取。[最新公开版本](https://github.com/W205614/CampusEats/releases/latest)
+**v1.1.5** 补齐采集指标缺失时的告警、支付异常诊断和 Redis 故障恢复评测。公开应用镜像和对应源码从正式版本的 Release 获取。[最新公开版本](https://github.com/W205614/CampusEats/releases/latest)
 
 ## 可以完成什么
 
@@ -58,11 +58,11 @@ flowchart LR
 命令在项目根目录的 **PowerShell 7** 中执行；Windows 与 Linux 都使用 `pwsh`，无需切换 Bash 环境变量语法。先取得稳定版的 Compose、配置示例和脚本：
 
 ```powershell
-git clone --depth 1 --branch v1.1.4 https://github.com/W205614/CampusEats.git
+git clone --depth 1 --branch v1.1.5 https://github.com/W205614/CampusEats.git
 cd CampusEats
 ```
 
-`v1.1.4` 固定应用源码、Compose 和依赖镜像配方。部署时从同版 Release 复制应用镜像摘要。已有数据环境请按升级流程保留原卷。[v1.1.4 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.4) · [升级与恢复](docs/platform-deployment.md)
+`v1.1.5` 固定应用源码、Compose 和依赖镜像配方。部署时从同版 Release 复制应用镜像摘要。已有数据环境请按升级流程保留原卷。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [升级与恢复](docs/platform-deployment.md)
 
 默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
 
@@ -102,10 +102,10 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 
 | 项目发布的应用镜像 | 已验证平台与职责 |
 | --- | --- |
-| `ghcr.io/w205614/campuseats-server:v1.1.4` | `linux/amd64`，Java 服务 |
-| `ghcr.io/w205614/campuseats-web:v1.1.4` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
+| `ghcr.io/w205614/campuseats-server:v1.1.5` | `linux/amd64`，Java 服务 |
+| `ghcr.io/w205614/campuseats-web:v1.1.5` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
 
-公开应用镜像使用匿名拉取。MySQL 和 Redis 由 Compose 按项目配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。[版本及镜像摘要](https://github.com/W205614/CampusEats/releases/tag/v1.1.4)
+公开应用镜像使用匿名拉取。MySQL 和 Redis 由 Compose 按项目配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。[版本及镜像摘要](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
 
 ### 从源码构建 Docker 镜像
 
@@ -218,7 +218,7 @@ npm run build:mp-weixin --prefix frontend/client
 
 CI、浏览器凭据与隔离测试步骤见[贡献指南](CONTRIBUTING.md)。本轮没有生产容量认证，历史合成负载测量只适用于当时版本、环境和方法。
 
-MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.1.4 继续使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
+MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.1.5 使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
 
 ## 版本、参与与许可
 

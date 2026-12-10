@@ -96,6 +96,8 @@ docker compose --env-file .env.production -f compose.production.yaml --profile m
 
 默认 Alertmanager 接收器明确标记为 `unconfigured`，没有向外发送通知。填写自己的 webhook 或邮箱接收配置并执行一次告警与恢复测试后，才可记录为“外部告警已验收”。Dashboard 展示实例、请求率、P95、任务积压和 JVM；HTTP 分位数依赖应用直方图配置，验收时生成实际请求并检查样本与曲线。
 
+本地可运行 `pwsh -NoProfile -File ./scripts/tests/test-prometheus-rules.ps1` 校验规则和关键告警的触发、恢复与缺失样本行为。实例仍可抓取但缺少采集有效性指标时，`CampusEatsMetricCollectionInvalid` 同样会触发。运行 `node ./scripts/tests/verify-monitoring-delivery.mjs` 可在独立 Docker 网络中用合成退款指标验证 Prometheus 到 Alertmanager 再到本地 webhook 的触发与恢复通知。回执写入 `.local/stability-closeout/`。
+
 监控模板采用的版本在 2026-11-06 根据 [Prometheus 官方下载](https://prometheus.io/download/)和 [Grafana 官方下载](https://grafana.com/grafana/download?edition=oss)核实：Prometheus 3.13.5 LTS、Alertmanager 0.34.2、Grafana 13.3.0，并通过 Docker Registry 元数据固定清单摘要。监控镜像的安全扫描在实际部署前执行并留存结果。
 
 ## 备份、PITR 与对象恢复

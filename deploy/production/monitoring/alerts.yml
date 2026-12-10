@@ -57,7 +57,9 @@ groups:
         labels: { severity: warning }
         annotations: { summary: 'External notification has waited over two minutes' }
       - alert: CampusEatsMetricCollectionInvalid
-        expr: campus_metrics_valid == 0
+        expr: >-
+          campus_metrics_valid{job="campuseats"} == 0
+          or (up{job="campuseats"} == 1 unless on (job, instance) campus_metrics_valid)
         for: 1m
         labels: { severity: warning }
         annotations:

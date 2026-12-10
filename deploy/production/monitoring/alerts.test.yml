@@ -1,0 +1,153 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'campus_refund_failed{job="campuseats",instance="node-a"}'
+        values: '0 1 0 1 1 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CampusEatsRefundFailures
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CampusEatsRefundFailures
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: CampusEatsRefundFailures
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: 'Refund task requires intervention' }
+      - eval_time: 5m
+        alertname: CampusEatsRefundFailures
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'campus_outbox_oldest_wait_seconds{job="campuseats",instance="node-a"}'
+        values: '120 121 120 121 121 121 120'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CampusEatsOutboxStalled
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: CampusEatsOutboxStalled
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: CampusEatsOutboxStalled
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: 'Oldest event has waited over two minutes' }
+      - eval_time: 6m
+        alertname: CampusEatsOutboxStalled
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'campus_redis_degraded{job="campuseats",instance="node-a"}'
+        values: '0 1 0 1 1 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CampusEatsRedisProtectionUnavailable
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CampusEatsRedisProtectionUnavailable
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: CampusEatsRedisProtectionUnavailable
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: 'Control Redis is degraded; sensitive admission may be unavailable' }
+      - eval_time: 5m
+        alertname: CampusEatsRedisProtectionUnavailable
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'campus_payment_unknown{job="campuseats",instance="node-a"}'
+        values: '0 1 0 1 1 1 1 1 1 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CampusEatsPaymentUnknown
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: CampusEatsPaymentUnknown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: CampusEatsPaymentUnknown
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: 'Unresolved payment result; query channel before any manual action' }
+      - eval_time: 9m
+        alertname: CampusEatsPaymentUnknown
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="campuseats",instance="node-a"}'
+        values: '1 1 1 1 1 1 1 1 0 0'
+      - series: 'campus_metrics_valid{job="campuseats",instance="node-a"}'
+        values: '1 0 1 0 0 1 stale _ _ _'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts:
+          - exp_labels: { severity: warning, job: campuseats, instance: node-a }
+            exp_annotations: { summary: 'Database operational metrics are unavailable; zero failures cannot be inferred' }
+      - eval_time: 5m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts:
+          - exp_labels: { severity: warning, job: campuseats, instance: node-a }
+            exp_annotations: { summary: 'Database operational metrics are unavailable; zero failures cannot be inferred' }
+      - eval_time: 8m
+        alertname: CampusEatsMetricCollectionInvalid
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: CampusEatsInstanceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: campuseats, instance: node-a }
+            exp_annotations: { summary: 'CampusEats instance cannot be scraped' }
+  - interval: 1m
+    start_timestamp: '1970-01-04T00:00:00Z'
+    input_series:
+      - series: 'campus_backup_last_verified_timestamp_seconds{job="campuseats",instance="node-a"}'
+        values: '86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 86400 260220'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: 'No independently verified production restore within 48 hours' }
+      - eval_time: 17m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts: []
+  - interval: 1m
+    start_timestamp: '1970-01-04T00:00:00Z'
+    input_series:
+      - series: 'campus_backup_last_verified_timestamp_seconds{job="campuseats",instance="node-a"}'
+        values: '259200 stale _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 260220'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: 'No independently verified production restore within 48 hours' }
+      - eval_time: 17m
+        alertname: CampusEatsBackupVerificationMissing
+        exp_alerts: []

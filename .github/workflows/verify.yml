@@ -77,6 +77,9 @@ jobs:
         run: node --test scripts/prepare-performance.test.mjs scripts/measure-performance.test.mjs
       - name: Verify matching source inventory and checksum gates
         run: python3 -m unittest discover -s scripts/tests -p test_image_sources.py
+      - name: Verify Prometheus alert rules
+        shell: pwsh
+        run: ./scripts/tests/test-prometheus-rules.ps1
       - name: Start source-built demo
         shell: pwsh
         run: |

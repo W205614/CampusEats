@@ -42,6 +42,8 @@
 | `GET /api/v1/platform/payment-exceptions`             | 平台查询结果未知、关单中及人工核对状态                                      |
 | `POST /api/v1/platform/payment-exceptions/{id}/retry` | 平台对人工核对状态重新查单，不重新生成资金请求编号                          |
 
+平台管理员可在「渠道收款与对账」的待核对支付列表查看处理失败次数、最近更新时间（北京时间）和是否已请求关单。失败次数为当前连续失败次数，渠道查询确认结果或重新开始处理时按原状态机更新。
+
 `channel` 支持 `MINI_PROGRAM/JSAPI/H5/NATIVE`。前端动作分别为 `requestPayment/wechatBridge/redirect/qrCode`。支付成功以服务端验签回调或主动查单结果为准。
 
 同一结算单最多一个支付意图，重试必须使用原编号与内容。在其他设备打开时继续查询原支付；如需更换支付场景，先取消并确认原结算已关闭，再重新结算，不并行创建可付款渠道订单。

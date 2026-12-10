@@ -331,6 +331,28 @@ class PaymentIntegrationTest {
     assertEquals(2, ledger("PAYMENT"));
   }
 
+  @Test
+  void operatorRecheckConfirmsOriginalChannelOrderAndDoesNotRecordPaymentTwice() {
+    var intent = start();
+    fixture.states.put(intent.id(), "PAYERROR");
+    for (int attempt = 0; attempt < 5; attempt++) payments.drive(intent.id());
+    assertEquals("REVIEW", payments.status(checkout).state());
+    int calls = fixture.prepayCount.get();
+    fixture.paid(intent.id());
+
+    actor("ADMIN", 1);
+    payments.retry(intent.id());
+    assertTrue(payments.exceptions().stream().noneMatch(row -> intent.id().equals(row.get("id"))));
+    assertEquals(
+        "PAYMENT_STATE", assertThrows(BusinessException.class, () -> payments.retry(intent.id())).code());
+
+    actor("USER", user);
+    assertEquals("SUCCEEDED", payments.status(checkout).state());
+    assertEquals("PAID", checkouts.detail(checkout).get("state"));
+    assertEquals(calls, fixture.prepayCount.get());
+    assertEquals(2, ledger("PAYMENT"));
+  }
+
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.ValueSource(strings = {"REFUND", "PAYERROR", "FUTURE_STATE"})
   void unconfirmedChannelStatesUseTheBoundedReviewFlowInsteadOfResettingAsPending(String state) {

@@ -4,11 +4,28 @@ import { request } from '../platform-api';
 import { selectedStore } from '../context';
 import { useSession } from '../stores/session';
 import { notifyError } from '../api';
+
+interface PaymentException {
+  id: string;
+  checkoutId: string;
+  state: 'UNKNOWN' | 'REVIEW' | 'CLOSING';
+  lastError: string | null;
+  attempts: number;
+  updatedAt: string;
+  closeRequested: boolean;
+}
+
+const updatedAtFormatter = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'short',
+  timeStyle: 'medium',
+  timeZone: 'Asia/Shanghai',
+});
+
 const session = useSession(),
   merchant = ref({ subMchid: '', enabled: false, version: '0' }),
   statements = ref<Record<string, unknown>[]>([]),
   differences = ref<Record<string, unknown>[]>([]),
-  exceptions = ref<Record<string, unknown>[]>([]),
+  exceptions = ref<PaymentException[]>([]),
   busy = ref(false);
 const day = ref(
     new Date(Date.now() - 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
@@ -31,7 +48,7 @@ async function load() {
     [merchant.value, statements.value, differences.value] = values;
     if (session.session?.role === 'PLATFORM_ADMIN') {
       const [value, states] = await Promise.all([
-        request<Record<string, unknown>[]>('/platform/payment-exceptions'),
+        request<PaymentException[]>('/platform/payment-exceptions'),
         request<Record<string, unknown>[]>('/platform/integrations'),
       ]);
       if (current === sequence) {
@@ -148,7 +165,15 @@ async function review(row: Record<string, unknown>) {
         ><el-table-column prop="checkoutId" label="结算单" /><el-table-column
           prop="state"
           label="状态"
-        /><el-table-column prop="lastError" label="错误码" /><el-table-column
+        /><el-table-column prop="lastError" label="错误码" />
+        <el-table-column prop="attempts" label="处理失败次数" />
+        <el-table-column label="最近更新时间">
+          <template #default="{ row }">{{ updatedAtFormatter.format(new Date(row.updatedAt)) }}</template>
+        </el-table-column>
+        <el-table-column label="已请求关单">
+          <template #default="{ row }">{{ row.closeRequested ? '是' : '否' }}</template>
+        </el-table-column>
+        <el-table-column
           ><template #default="{ row }"
             ><el-button
               v-if="row.state === 'REVIEW'"
