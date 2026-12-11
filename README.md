@@ -144,10 +144,23 @@ docker @composeArgs ps
 docker @composeArgs logs --tail 100 server web
 ```
 
-首次部署应看到 `mysql`、`redis`、`server`、`web` 全部健康。可在项目根目录运行只读冒烟检查，地址使用所选路线的端口。体验结束后停止服务。
+首次部署应看到 `mysql`、`redis`、`server`、`web` 全部健康。在项目根目录按所选路线执行一条只读冒烟命令。
+
+预构建镜像使用端口 `28104`。
 
 ```powershell
 pwsh -NoProfile -File ./scripts/smoke.ps1 -BaseUrl http://127.0.0.1:28104
+```
+
+源码 Docker 构建使用端口 `28105`。
+
+```powershell
+pwsh -NoProfile -File ./scripts/smoke.ps1 -BaseUrl http://127.0.0.1:28105
+```
+
+体验结束后停止服务。
+
+```powershell
 docker @composeArgs stop --timeout 60
 ```
 

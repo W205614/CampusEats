@@ -1,6 +1,6 @@
 # 当前版本验证与维护记录
 
-当前公开正式版为 v1.1.5，首次部署使用同版源码和应用镜像。本机日常演示部署使用 v1.1.4。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [启动与升级](../platform-deployment.md)
+当前公开正式版与维护者本机日常演示部署均为 v1.1.5。全新部署使用同版源码和应用镜像。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [启动与升级](../platform-deployment.md)
 
 ## v1.1.5 · 告警与支付异常诊断
 
@@ -12,7 +12,7 @@
 | 安全与质量 | 主线及标签安全 CI 通过。MySQL 镜像更新 GLib、Zstandard 和 RPM 后，四镜像扫描通过。发布时复核的 CodeQL、Dependabot 和秘密扫描未解决项均为 0。[主线安全 CI](https://github.com/W205614/CampusEats/actions/runs/48574087990) · [标签安全 CI](https://github.com/W205614/CampusEats/actions/runs/48580397080) |
 | 公开镜像 | 在 Windows Docker Desktop / WSL2 按 `linux/amd64` 摘要匿名拉取 Server、Web，校验配置摘要和有序解压层与主线 CI 一致。使用同批 MySQL、Redis 在隔离空卷启动四服务，Flyway 初始化到 V25，冒烟通过。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/48692255916) · [验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.5/campuseats-v1.1.5-verification.json) |
 | 公开镜像业务 | Chromium 通过两条隔离用例，覆盖支付异常详情、管理员重查与店长权限限制，以及跨校区合单、配送、自取和退款。使用合成业务数据及模拟资金。 |
-| 本机日常 | 四个日常容器、原镜像和三个业务卷核对一致，四服务保持停止。 |
+| 本机日常 | 2026-12-11 将四服务升级为同次主线 CI 制品，沿用原三个业务卷和非镜像配置，Flyway 继续使用 V25。核对 69 张表的原有字段和主键记录及 10 个上传文件。独立恢复、接口冒烟和运维检查通过，用户端与工作台入口均可访问。复验后四服务恢复停止。 |
 
 ### 发布前专项验证
 
