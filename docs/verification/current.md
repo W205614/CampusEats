@@ -1,16 +1,24 @@
 # 当前版本验证与维护记录
 
-首次部署使用[公开 Release](https://github.com/W205614/CampusEats/releases/latest) 对应的源码和应用镜像。本机日常演示部署为 v1.1.4。后续按可复现故障、安全问题或明确需求维护。
+当前公开正式版为 v1.1.5，首次部署使用同版源码和应用镜像。本机日常演示部署使用 v1.1.4。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [启动与升级](../platform-deployment.md)
 
 ## v1.1.5 · 告警与支付异常诊断
 
-本地候选通过缓存 Redis 和控制 Redis 分别慢响应、断连及恢复的四项评测。验证覆盖正确的菜单降级、本地限流、关键写入拒绝以及恢复后的下单幂等。已用规则回归重现并修复采集有效性指标缺失时的漏报，隔离 Alertmanager 实际送达了触发与恢复通知。
+2026-12-11 发布 v1.1.5，发布标签和公开应用镜像对应提交 `caf4a9c`。Flyway 迁移目标为 V25，Java 和小程序的构建版本为 1.1.1。发布页列出 Server、Web 的不可变摘要及四个校验附件。[Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
 
-待核对支付列表补齐处理失败次数、北京时间的最近更新时间和关单请求状态。真实界面专项验证了管理员重查及店长权限限制，签名渠道夹具验证原支付单号重查及重复落账拦截。同一候选通过逐项核对的 96 个既有浏览器用例、入口故障演练和 7 项双实例检查。
+| 范围 | 验证结果 |
+| --- | --- |
+| 源码与构建 | 主线及标签应用 CI 各通过 366 项后端测试与 96 项浏览器测试，完成管理端、H5 与小程序构建、接口契约、双实例及独立备份恢复验证。[主线 CI](https://github.com/W205614/CampusEats/actions/runs/48574087206) · [标签 CI](https://github.com/W205614/CampusEats/actions/runs/48580397095) |
+| 安全与质量 | 主线及标签安全 CI 通过。MySQL 镜像更新 GLib、Zstandard 和 RPM 后，四镜像扫描通过。发布时复核的 CodeQL、Dependabot 和秘密扫描未解决项均为 0。[主线安全 CI](https://github.com/W205614/CampusEats/actions/runs/48574087990) · [标签安全 CI](https://github.com/W205614/CampusEats/actions/runs/48580397080) |
+| 公开镜像 | 在 Windows Docker Desktop / WSL2 按 `linux/amd64` 摘要匿名拉取 Server、Web，校验配置摘要和有序解压层与主线 CI 一致。使用同批 MySQL、Redis 在隔离空卷启动四服务，Flyway 初始化到 V25，冒烟通过。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/48692255916) · [验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.5/campuseats-v1.1.5-verification.json) |
+| 公开镜像业务 | Chromium 通过两条隔离用例，覆盖支付异常详情、管理员重查与店长权限限制，以及跨校区合单、配送、自取和退款。使用合成业务数据及模拟资金。 |
+| 本机日常 | 四个日常容器、原镜像和三个业务卷核对一致，四服务保持停止。 |
 
-后端在独立源码快照和新建 Testcontainers 环境中重跑。同一次 `mvn -B -ntp clean verify` 完成 366 项测试、JAR 打包与 SBOM 生成校验，以退出码 0 结束，失败、错误和跳过均为 0。此前的测试数据初始化超时记录保留在本机回执中。测试环境已清理，日常容器和数据卷状态已核对。
+### 发布前专项验证
 
-以上为本机隔离验收，证据见 `.local/stability-closeout/verification.md`。公开制品和对应的 CI 记录见 [v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)。
+缓存与控制 Redis 的慢响应、断连和恢复场景覆盖菜单降级、本地限流、关键写入拒绝及恢复后的下单幂等。Prometheus 回归验证采集有效性指标缺失时的告警，隔离 Alertmanager 验证触发与恢复的通知投递。签名渠道夹具覆盖原支付单号重查及重复落账拦截。
+
+本机候选在独立源码快照和 Testcontainers 中完成一次 `mvn -B -ntp clean verify`，通过 366 项测试并完成 JAR 打包与 SBOM 校验。临时源码和构建产物按本机维护要求回收。真机登录、实际微信资金、腾讯云服务和生产多实例仍按[接入指南](../production-readiness.md)验收。
 
 ## v1.1.4 · 地址、售后与依赖修复
 

@@ -8,7 +8,7 @@ CampusEats 面向校园点餐与食堂店铺管理：学生可以跨店选餐、
 
 它解决的是多店重复下单、优惠与费用难以核对、履约和售后分散的问题。当前定位为个人开发、学习和本机演示，默认监听回环地址，付款与退款使用模拟渠道。微信、腾讯云和多实例适配已有代码，真实商户、云端生产和小程序真机仍需单独验收。
 
-**v1.1.5** 补齐采集指标缺失时的告警、支付异常诊断和 Redis 故障恢复评测。公开应用镜像和对应源码从正式版本的 Release 获取。[最新公开版本](https://github.com/W205614/CampusEats/releases/latest)
+**当前正式版 v1.1.5** 补齐采集指标缺失时的告警、支付异常诊断和 Redis 故障恢复评测，并更新 MySQL 镜像的 Oracle Linux 系统包。Flyway 使用 V25，Java 与小程序的构建版本为 1.1.1。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [变更记录](CHANGELOG.md#v115--告警与支付异常诊断)
 
 ## 可以完成什么
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ## 前置条件
 
-安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像和源码 Docker 路线均在 Windows Docker Desktop / WSL2、`linux/amd64` 容器上验收，Ubuntu 24.04 CI 也构建和验证 `linux/amd64`。其他宿主系统和 ARM64 未验收。两条 Docker 路线的 Java、Maven 和 Node.js 均由构建容器提供。
+安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。v1.1.5 的 `linux/amd64` 镜像已在 Windows Docker Desktop / WSL2 隔离验收，源码构建与启动已在 Ubuntu 24.04 CI 验收。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v115--告警与支付异常诊断)
 
 | 路线 | 宿主依赖与入口 |
 | --- | --- |
@@ -105,7 +105,7 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 | `ghcr.io/w205614/campuseats-server:v1.1.5` | `linux/amd64`，Java 服务 |
 | `ghcr.io/w205614/campuseats-web:v1.1.5` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
 
-公开应用镜像使用匿名拉取。MySQL 和 Redis 由 Compose 按项目配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。[版本及镜像摘要](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
+公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。Release 提供运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。[镜像摘要和下载附件](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
 
 ### 从源码构建 Docker 镜像
 
@@ -142,10 +142,16 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 ```powershell
 docker @composeArgs ps
 docker @composeArgs logs --tail 100 server web
+```
+
+首次部署应看到 `mysql`、`redis`、`server`、`web` 全部健康。可在项目根目录运行只读冒烟检查，地址使用所选路线的端口。体验结束后停止服务。
+
+```powershell
+pwsh -NoProfile -File ./scripts/smoke.ps1 -BaseUrl http://127.0.0.1:28104
 docker @composeArgs stop --timeout 60
 ```
 
-首次部署应看到 `mysql`、`redis`、`server`、`web` 全部健康。停止保留数据；删除持久卷可能丢失数据库、Redis 或上传内容。日常启停见[维护指南](docs/operations.md#日常启停与排障)。
+停止保留数据；删除持久卷可能丢失数据库、Redis 或上传内容。日常启停见[维护指南](docs/operations.md#日常启停与排障)。
 
 ## 首次使用
 
@@ -166,7 +172,7 @@ docker @composeArgs stop --timeout 60
 | 启动失败、端口冲突 | 所选端口是否占用、Docker 是否运行 Linux 容器、Compose 是否读取正确环境文件 |
 | 数据库或服务不健康 | 用上面的状态和日志命令定位，检查口令与原数据卷是否匹配 |
 | 镜像拉取失败 | GHCR 网络、完整镜像引用和 `amd64` 平台。确认 MySQL/Redis 依赖已构建 |
-| 构建时 Alpine 或 npm 下载中断 | 检查 Docker 的网络和代理连通性，恢复后重新执行出错的构建命令 |
+| 构建时 Oracle、Alpine 或 npm 下载中断 | 检查 Docker 的网络和代理连通性，恢复后重新执行出错的构建命令 |
 | 能登录但不能下单 | 店铺是否接单、是否在营业时段、配额和地址是否匹配、是否完成报价与模拟付款 |
 | 开发 API 失败 | `API_PROXY`、允许的 Origin、宿主数据库映射是否一致，前端是否误连日常后端 |
 
@@ -202,7 +208,7 @@ flowchart LR
 
 ## 验证、排错与数据维护
 
-各版本的 CI、隔离浏览器业务、镜像和日常升级结果见版本验证记录。微信真实渠道、腾讯云和小程序真机按各自的接入流程验收。[版本验证记录](docs/verification/current.md)
+v1.1.5 的主线与标签 CI 均通过 366 项后端测试、96 项浏览器测试、双实例、独立恢复和四镜像扫描。公开 Server 与 Web 按摘要拉取后，在隔离环境验证了支付异常复核、跨校区合单、配送、自取与模拟退款。微信真实渠道、腾讯云和小程序真机按各自的接入流程验收。[版本验证记录](docs/verification/current.md) · [公开验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.5/campuseats-v1.1.5-verification.json)
 
 常用源码检查从根目录执行，按改动选择范围；Java 集成测试需要 Docker，写入式浏览器测试使用独立数据库：
 

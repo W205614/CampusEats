@@ -181,7 +181,17 @@ npm run dev:h5 --prefix frontend/client
 
 为回归准备独立的 Compose 项目、回环端口、演示凭据和测试卷。隔离环境文件应指定四个待验证镜像和 `WEB_PORT`，并启用后台任务及模拟支付。启动时等待四个服务健康，Playwright 退出后再停止同一个 Compose 项目。测试期间提前停机会同时影响页面导航和已打开页面的接口请求。
 
+先按本页前端开发步骤安装员工端依赖，然后从仓库根目录安装 Chromium。下面的测试示例使用 v1.1.5 的应用镜像及隔离端口 `18183`。更换镜像或端口时，对应更新 `CANDIDATE_SHA` 的来源与 `BASE_URL`。
+
 ```powershell
+npx --prefix frontend/admin playwright install chromium
+```
+
+Linux 宿主缺少浏览器系统依赖时，参照 CI 使用 `playwright install --with-deps chromium`。
+
+```powershell
+$candidateSha = git rev-parse --verify 'v1.1.5^{commit}'
+if ($LASTEXITCODE -ne 0) { throw '请先获取待验证镜像对应的标签' }
 $testCompose = @('compose', '--env-file', '.local/browser-test/compose.env', '-p', 'campuseats-browser-test', '-f', 'compose.yaml')
 docker @testCompose up -d --no-build --pull never --wait --wait-timeout 300
 if ($LASTEXITCODE -ne 0) { throw '浏览器验收环境启动失败' }
@@ -189,7 +199,7 @@ if ($LASTEXITCODE -ne 0) { throw '浏览器验收环境启动失败' }
 # URL 使用隔离端口，CANDIDATE_SHA 使用待验证镜像对应的应用提交。
 # 从隔离环境文件读取 ADMIN_PASSWORD，不输出口令。
 $env:BASE_URL = 'http://127.0.0.1:18183'
-$env:CANDIDATE_SHA = (git rev-parse 'v1.1.4^{commit}').Trim() # 以 v1.1.4 镜像为例
+$env:CANDIDATE_SHA = $candidateSha.Trim()
 $demoPassword = Select-String -LiteralPath '.local/browser-test/compose.env' -Pattern '^DEMO_ADMIN_PASSWORD='
 $env:ADMIN_PASSWORD = $demoPassword.Line.Split('=', 2)[1]
 try {
@@ -200,6 +210,8 @@ try {
   docker @testCompose stop --timeout 60
 }
 ```
+
+支付异常专项会在隔离 MySQL 注入合成支付记录，并核对实际工作台和接口。按上面的流程使用专用 `campuseats-stability-...` 项目，令 `STABILITY_PROJECT` 与实际 Compose 项目名相同，保留隔离回环地址和演示凭据，将测试命令换为 `npm run test --prefix frontend/admin -- --config playwright.stability.config.ts`。验收后清除该进程中的 `STABILITY_PROJECT`。发布时的结果见[版本验证记录](verification/current.md#v115--告警与支付异常诊断)。
 
 ## 微信小程序
 

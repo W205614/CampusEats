@@ -6,7 +6,7 @@
 
 GHCR 分发由 `.github/workflows/publish-images.yml` 手动触发，输入精确来源、成功 master run、清单摘要与版本。先创建与来源 Tag 对应的单个草稿，选择 `prepare_materials=true` 并填写其 `draft_release_id`，由 `prepare-release-materials.ps1` 校验完整 CI 制品并传输其中的 `runtime-sources.tar.gz` 和 `release-manifest.json`；此步骤不构建或推送镜像，不覆盖已有附件。核对其余许可材料并正式发布 Release 后，以同组输入及 `prepare_materials=false` 调用 `publish-images.ps1`，校验已发布 Release 与源码附件，拒绝覆盖已有镜像标签，再推广同一已测试镜像并拉回核对 config/diff IDs。`collect-image-sources.py` 使用 Python 3.11+，按实际应用镜像采集对应源码和通知；内容随 `runtime-sources.tar.gz` 交付。发布编排回归入口为 `scripts/tests/test-publish-images.ps1` 与 `scripts/tests/test-release-materials.ps1`。
 
-以下脚本从项目根目录执行，PowerShell 脚本使用 `pwsh`。首次体验只需 `start.ps1 -SkipVerify`；其它脚本按需使用。环境配置、凭据、备份与输出保存在受忽略的 `.env`／`.local/`。
+以下脚本从项目根目录执行，PowerShell 脚本使用 `pwsh`。首次体验可按[首页](../README.md#前置条件)选择预构建镜像或源码路线。`start.ps1 -SkipVerify` 用于本机构建与启动，`release.ps1` 用于升级本机 CI 制品部署。环境配置、凭据、备份与输出保存在受忽略的 `.env`／`.local/`。
 
 | 用途               | 脚本                                                                     | 说明                                                                                                                                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

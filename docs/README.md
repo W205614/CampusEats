@@ -21,7 +21,7 @@
 
 ## 当前版本验证
 
-- [当前版本验证与维护记录](verification/current.md)：最终提交、CI、全量回归、容量测量、日常部署及维护方式。
+- [当前版本验证与维护记录](verification/current.md)提供正式版、CI、公开镜像隔离验收及日常部署记录，也保留历史容量测量。
 - [生产能力补齐首轮候选留档](verification/production-upgrade.md)：早期候选阶段的回归、容量与恢复过程。
 - [部署配置导航](../deploy/README.md)：根目录、部署目录和模块配置的存放规则。
 - `images/`：项目首页使用的演示截图。
