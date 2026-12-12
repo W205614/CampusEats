@@ -135,6 +135,10 @@ class CartReadIntegrationTest {
         mockingDetails(db).getInvocations().stream()
             .filter(i -> i.getMethod().getName().equals("rows"))
             .count());
+    var projected = com.campuseats.web.PlatformViewFactory.project(
+        com.campuseats.web.PlatformViews.CartResponse.class, result.getFirst());
+    assertEquals(com.campuseats.web.ApiAdvice.wire(result.getFirst()),
+        com.campuseats.web.ApiAdvice.wire(projected));
     carts.clearCurrent(store, 0);
     assertTrue(carts.all().isEmpty());
     assertEquals(1, Db.id(carts.view(store), "cartVersion"));

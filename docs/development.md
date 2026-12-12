@@ -28,7 +28,7 @@ Java 包名为 `com.campuseats`，应用入口为 `CampusEatsApplication`。模�
 
 平台五类原控制器默认启用：`PlatformController`（目录发现）、`PlatformCheckoutController`、`PlatformFulfillmentController`、`PlatformAftersaleController`、`PlatformManagementController`；另有身份、支付、通知、存储及运维入口。旧交易控制器由 `campus.legacy-api=true` 条件启用，部分集成测试仍覆盖旧交易路径；账务 HTTP 入口与当前平台模式配套启用。`business/` 提供复用服务及旧接口实现，`platform/` 负责多校区流程。数据库变更使用新增 Flyway 迁移；V13—V17为业务能力追加，V18—V19补充余额对账索引，V20—V23增加生产接入及多实例数据，V24 补充期间流水汇总覆盖索引，V25 增加取餐点及消息与退款的关联字段。
 
-控制器只协调 HTTP 与服务。`ArchitectureBoundaryTest` 检查控制器不持有 `Db`，并检查指定核心服务不依赖 `web` 视图。配额、金额和退款算法继续复用现有服务。
+控制器只协调 HTTP 与服务。`ArchitectureBoundaryTest` 检查控制器字段不直接依赖数据库、JDBC 与 Mapper，并检查扫描到的 `@Service` 字段和方法签名不依赖 `web`。订单事件经 `PlatformOrderEvents` 在当前业务事务内写入 Outbox、同步阶段并发布消息。配额、金额和退款算法继续复用现有服务。
 
 ## 前端与接口
 
@@ -180,6 +180,8 @@ npm run dev:h5 --prefix frontend/client
 ### Docker 浏览器回归
 
 为回归准备独立的 Compose 项目、回环端口、演示凭据和测试卷。隔离环境文件应指定四个待验证镜像和 `WEB_PORT`，并启用后台任务及模拟支付。启动时等待四个服务健康，Playwright 退出后再停止同一个 Compose 项目。测试期间提前停机会同时影响页面导航和已打开页面的接口请求。
+
+Playwright、`node scripts/generate-contracts.mjs --fetch` 和 `node scripts/check-websocket.mjs` 共用登录前检查。显式设置 `BASE_URL`（`http://127.0.0.1:端口` 或 `http://localhost:端口`，端口为 1024—65535 且排除 18083）和 `ADMIN_PASSWORD`。不会自动读取根目录 `.env`。普通检查只校验目标地址和凭据是否符合要求，仍须核对端口实际绑定的项目与数据卷，避免使用代理到日常库的开发服务器。WebSocket 验收还需要将对应地址加入隔离配置的 `ALLOWED_ORIGINS`。仅列出用例（`npm run test --prefix frontend/admin -- --list`）和离线生成类型无需设置这些变量。
 
 先按本页前端开发步骤安装员工端依赖，然后从仓库根目录安装 Chromium。下面的测试示例使用 v1.1.5 的应用镜像及隔离端口 `18183`。更换镜像或端口时，对应更新 `CANDIDATE_SHA` 的来源与 `BASE_URL`。
 

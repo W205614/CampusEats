@@ -49,34 +49,20 @@ export type Product = Fields<
   components?: Fields<components['schemas']['ComponentResponse'], 'dishId' | 'copies'>[];
   promotion?: Fields<components['schemas']['PromotionResponse'], 'id' | 'priceCents' | 'endsAt'>;
 };
-export interface CartItem {
-  id: Id;
-  itemType: 'DISH' | 'SETMEAL';
-  itemId: Id;
-  name: string;
-  quantity: number;
-  flavors: Record<string, string>;
-  price: string;
-  image: string;
-}
-export interface Cart {
-  storeId: Id;
-  storeName?: string;
-  campusId?: Id;
-  campusName?: string;
-  cartVersion: Id;
-  items: CartItem[];
-}
-export interface Address {
-  id: Id;
-  buildingId: Id;
-  buildingName: string;
-  campusId: Id;
-  room: string;
-  consignee: string;
-  phone: string;
-  isDefault: boolean;
-}
+export type CartItem = Fields<
+  components['schemas']['CartItemResponse'],
+  'id' | 'itemId' | 'name' | 'quantity' | 'flavors' | 'price' | 'image'
+> & { itemType: 'DISH' | 'SETMEAL' };
+
+export type Cart = Fields<components['schemas']['CartResponse'], 'storeId' | 'cartVersion'> &
+  Pick<components['schemas']['CartResponse'], 'storeName' | 'campusId' | 'campusName'> & {
+    items: CartItem[];
+  };
+
+export type Address = Fields<
+  components['schemas']['AddressResponse'],
+  'id' | 'buildingId' | 'buildingName' | 'campusId' | 'room' | 'consignee' | 'phone' | 'isDefault'
+>;
 export interface Selection {
   storeId: Id;
   cartVersion: Id;
@@ -109,15 +95,14 @@ export interface Quote {
   totalCents: Id;
   quoteHash: string;
 }
-export interface Checkout {
-  id: Id;
-  state: string;
-  totalCents: Id;
-  version: Id;
-  orders: Order[];
+export type CheckoutSummary = Fields<
+  components['schemas']['CheckoutResponse'],
+  'id' | 'state' | 'totalCents' | 'version'
+> & {
   paymentState?: string | null;
   paymentCloseRequested?: boolean | null;
-}
+};
+export type Checkout = CheckoutSummary & { orders: Order[] };
 export type Order = Fields<
   components['schemas']['OrderResponse'],
   | 'id'

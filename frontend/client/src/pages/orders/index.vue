@@ -12,6 +12,7 @@ import {
   fulfillmentStageLabels,
   type Order,
   type Checkout,
+  type CheckoutSummary,
   type Aftersale,
   type HistoryFilters,
   historyQuery,
@@ -20,7 +21,7 @@ import {
 } from '../../../../contracts/platform';
 const session = useSession(),
   orders = ref<Order[]>([]),
-  checkouts = ref<Checkout[]>([]),
+  checkouts = ref<CheckoutSummary[]>([]),
   requests = ref<Aftersale[]>([]),
   chosen = ref<Order>(),
   mode = ref(''),
@@ -116,7 +117,7 @@ async function load(pages = loadedPages, afterAction = false) {
       ),
       readPages(
         (before, limit) =>
-          api<Checkout[]>('/checkouts?limit=' + limit + (before ? '&beforeId=' + before : '')),
+          api<CheckoutSummary[]>('/checkouts?limit=' + limit + (before ? '&beforeId=' + before : '')),
         pages,
         () => visible && owner === sessionVersion && sequence === loadSequence,
       ),
@@ -193,7 +194,7 @@ const refresh = () => load(1);
 function openMessages() {
   if (loggedIn()) uni.navigateTo({ url: '/pages/messages/index' });
 }
-async function pay(c: Checkout) {
+async function pay(c: CheckoutSummary) {
   if (!visible || busy.value || loading.value || requestsLoading.value || !paymentMode.value)
     return;
   const owner = sessionVersion;
@@ -240,7 +241,7 @@ async function mutateOrder(operation: () => Promise<unknown>) {
     if (owner === sessionVersion) busy.value = false;
   }
 }
-async function cancelCheckout(c: Checkout) {
+async function cancelCheckout(c: CheckoutSummary) {
   const owner = sessionVersion;
   if (!(await confirm('取消该结算单的全部未支付订单？'))) return;
   if (owner !== sessionVersion) return;

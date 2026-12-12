@@ -69,6 +69,7 @@ public class CheckoutService {
   private final Json json;
   private final Clock clock;
   private final PlatformScope scope;
+  private final PlatformOrderEvents orderEvents;
   private final StoreCart carts;
   private final StoreCatalog catalog;
   private final CartService validation;
@@ -84,6 +85,7 @@ public class CheckoutService {
       Json json,
       Clock clock,
       PlatformScope scope,
+      PlatformOrderEvents orderEvents,
       StoreCart carts,
       StoreCatalog catalog,
       CartService validation,
@@ -97,6 +99,7 @@ public class CheckoutService {
     this.json = json;
     this.clock = clock;
     this.scope = scope;
+    this.orderEvents = orderEvents;
     this.carts = carts;
     this.catalog = catalog;
     this.validation = validation;
@@ -457,7 +460,7 @@ public class CheckoutService {
         throw issue(error, p.storeId, affected.getOrDefault(error.data(), List.of()), null);
       }
       carts.clear(user, p.storeId);
-      scope.event(order, "ORDER_SUBMIT");
+      orderEvents.append(order, "ORDER_SUBMIT");
       scope.audit("ORDER_SUBMIT", order, p.storeId, "创建店铺子订单");
     }
     return detail(checkout);
@@ -574,7 +577,7 @@ public class CheckoutService {
           o.get("id"),
           refs.get(Db.id(o, "id")),
           now());
-      scope.event(Db.id(o, "id"), "ORDER_PAID");
+      orderEvents.append(Db.id(o, "id"), "ORDER_PAID");
       ledger.payment(Db.id(o, "id"));
     }
     db.update("UPDATE user_coupon SET state='USED' WHERE checkout_id=? AND state='LOCKED'", id);
@@ -610,7 +613,7 @@ public class CheckoutService {
               + " id=?",
           now(),
           order);
-      scope.event(order, "ORDER_CANCELLED");
+      orderEvents.append(order, "ORDER_CANCELLED");
     }
     db.update(
         "UPDATE user_coupon SET state='AVAILABLE',checkout_id=NULL WHERE checkout_id=? AND"

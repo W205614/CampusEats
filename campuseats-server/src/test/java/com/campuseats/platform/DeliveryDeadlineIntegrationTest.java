@@ -99,6 +99,7 @@ class DeliveryDeadlineIntegrationTest {
   @Autowired OrderCommandService orders;
   @Autowired CheckoutService checkouts;
   @Autowired PlatformScope scope;
+  @Autowired PlatformOrderEvents orderEvents;
   @Autowired PaymentGateway payments;
   @Autowired LedgerService ledger;
   @Autowired PlatformTransactionManager manager;
@@ -164,6 +165,7 @@ class DeliveryDeadlineIntegrationTest {
             payments,
             checkouts,
             scope,
+            orderEvents,
             manager,
             true,
             new RuntimeOperations(clock, true),

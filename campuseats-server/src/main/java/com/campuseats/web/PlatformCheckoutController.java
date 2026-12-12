@@ -1,6 +1,9 @@
 package com.campuseats.web;
 
+import static com.campuseats.web.PlatformViewFactory.project;
+
 import com.campuseats.api.Commands;
+import com.campuseats.web.PlatformViews.*;
 import com.campuseats.business.AddressService;
 import com.campuseats.platform.*;
 import com.campuseats.security.Actor;
@@ -43,39 +46,43 @@ public class PlatformCheckoutController {
   }
 
   @PostMapping("/user/orders/{id}/reorder")
-  public Object reorder(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
-    return cart.reorder(id, input.version());
+  public ReorderResponse reorder(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
+    return project(ReorderResponse.class, cart.reorder(id, input.version()));
   }
 
   @GetMapping("/user/stores/{storeId}/cart")
-  public Object cart(@PathVariable long storeId) {
-    return cart.view(storeId);
+  public CartResponse cart(@PathVariable long storeId) {
+    return project(CartResponse.class, cart.view(storeId));
   }
 
   @GetMapping("/user/carts")
-  public Object carts() {
-    return cart.all();
+  public List<CartResponse> carts() {
+    return cart.all().stream()
+        .map(row -> project(CartResponse.class, row))
+        .toList();
   }
 
   @PostMapping("/user/stores/{storeId}/cart/items")
-  public Object cartChange(
+  public CartResponse cartChange(
       @PathVariable long storeId, @Valid @RequestBody PlatformCommands.CartChange input) {
-    return cart.change(storeId, input);
+    return project(CartResponse.class, cart.change(storeId, input));
   }
 
   @GetMapping("/user/addresses")
-  public Object addresses() {
-    return addresses.list(Actor.user().id());
+  public List<AddressResponse> addresses() {
+    return addresses.list(Actor.user().id()).stream()
+        .map(row -> project(AddressResponse.class, row))
+        .toList();
   }
 
   @PostMapping("/user/addresses")
-  public Object address(@Valid @RequestBody Commands.Address input) {
-    return Map.of("id", addresses.save(Actor.user().id(), null, input));
+  public AddressId address(@Valid @RequestBody Commands.Address input) {
+    return new AddressId(Long.toString(addresses.save(Actor.user().id(), null, input)));
   }
 
   @PutMapping("/user/addresses/{id}")
-  public Object addressUpdate(@PathVariable long id, @Valid @RequestBody Commands.Address input) {
-    return Map.of("id", addresses.save(Actor.user().id(), id, input));
+  public AddressId addressUpdate(@PathVariable long id, @Valid @RequestBody Commands.Address input) {
+    return new AddressId(Long.toString(addresses.save(Actor.user().id(), id, input)));
   }
 
   @DeleteMapping("/user/addresses/{id}")
@@ -100,36 +107,38 @@ public class PlatformCheckoutController {
   @ApiResponse(responseCode = "200", useReturnTypeSchema = true, description = "OK")
   @ApiResponse(responseCode = "409", description = "结算条件变化",
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = CheckoutError.class)))
-  public Object submit(
+  public CheckoutResponse submit(
       @RequestHeader("Idempotency-Key") String key,
       @Valid @RequestBody PlatformCommands.Checkout input) {
-    return checkout.submit(key, input);
+    return project(CheckoutResponse.class, checkout.submit(key, input));
   }
 
   @GetMapping("/user/checkouts")
-  public Object checkouts(
+  public List<CheckoutResponse> checkouts(
       @RequestParam(required = false) Long beforeId,
       @RequestParam(required = false) Integer limit) {
-    return checkout.list(beforeId, limit);
+    return checkout.list(beforeId, limit).stream()
+        .map(row -> project(CheckoutResponse.class, row))
+        .toList();
   }
 
   @GetMapping("/user/checkouts/by-request/{key}")
-  public Object checkoutKey(@PathVariable String key) {
-    return checkout.byKey(key);
+  public CheckoutResponse checkoutKey(@PathVariable String key) {
+    return project(CheckoutResponse.class, checkout.byKey(key));
   }
 
   @GetMapping("/user/checkouts/{id}")
-  public Object checkout(@PathVariable long id) {
-    return checkout.detail(id);
+  public CheckoutResponse checkout(@PathVariable long id) {
+    return project(CheckoutResponse.class, checkout.detail(id));
   }
 
   @PostMapping("/user/checkouts/{id}/pay")
-  public Object pay(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
-    return checkout.pay(id, input.version());
+  public CheckoutResponse pay(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
+    return project(CheckoutResponse.class, checkout.pay(id, input.version()));
   }
 
   @PostMapping("/user/checkouts/{id}/cancel")
-  public Object checkoutCancel(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
-    return payments.cancel(id, input.version());
+  public CheckoutResponse checkoutCancel(@PathVariable long id, @Valid @RequestBody Commands.Version input) {
+    return project(CheckoutResponse.class, payments.cancel(id, input.version()));
   }
 }

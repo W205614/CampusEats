@@ -33,6 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.mysql.MySQLContainer;
@@ -254,6 +255,127 @@ class PaymentIntegrationTest {
   }
 
   @Test
+  @Transactional
+  void financialPagesReachOlderRowsAndBindAccountStoreAndFilter() {
+    actor("ADMIN", 1);
+    long statement =
+        db.insert(
+            "INSERT INTO channel_reconciliation(store_id,business_date,state,fee_cents,created_at)"
+                + " VALUES(?,'2025-03-01','DIFFERENCES',-10,NOW())",
+            store);
+    db.update(
+        "INSERT INTO channel_reconciliation(store_id,business_date,state,created_at)"
+            + " VALUES(?,'2025-03-02','MATCHED',NOW())",
+        store);
+    var bills = finance.statements(store, null, 1);
+    assertTrue(bills.hasMore());
+    var bill = finance.statements(store, bills.nextCursor(), 1).records().getFirst();
+    assertEquals(statement, bill.id());
+    assertEquals(-10, bill.feeCents());
+    assertEquals(LocalDate.of(2025, 3, 1), bill.businessDate());
+    assertEquals(2, finance.statements(store).size());
+
+    long open =
+        db.insert(
+            "INSERT INTO channel_difference(reconciliation_id,store_id,reference,kind,actual_cents)"
+                + " VALUES(?,?,'oldest','EXTERNAL_ONLY',250)",
+            statement,
+            store);
+    db.update(
+        "INSERT INTO channel_difference(reconciliation_id,store_id,reference,kind,state)"
+            + " WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<200)"
+            + " SELECT ?,?,CONCAT('paid-',n),'EXTERNAL_ONLY','REVIEWED' FROM seq",
+        statement,
+        store);
+    assertEquals(200, finance.differences(store).size());
+    var recent = finance.differences(store, null, 200, null);
+    assertTrue(recent.hasMore());
+    var older = finance.differences(store, recent.nextCursor(), 200, null);
+    assertFalse(older.hasMore());
+    assertEquals(1, older.records().size());
+    var difference = older.records().getFirst();
+    assertEquals(open, difference.id());
+    assertNull(difference.expectedCents());
+    assertEquals(250L, difference.actualCents());
+    assertEquals(older.records(), finance.differences(store, null, 50, "OPEN").records());
+    assertEquals(
+        "INVALID_CURSOR",
+        assertThrows(
+                BusinessException.class,
+                () -> finance.differences(store, recent.nextCursor(), 50, "OPEN"))
+            .code());
+    assertEquals(
+        "INVALID_CURSOR",
+        assertThrows(
+                BusinessException.class,
+                () -> finance.differences(other, recent.nextCursor(), 50, null))
+            .code());
+    assertEquals(
+        "INVALID_STATE",
+        assertThrows(
+                BusinessException.class, () -> finance.differences(store, null, 50, "OTHER"))
+            .code());
+
+    db.update(
+        "INSERT INTO payment_intent(id,checkout_id,user_id,request_key,channel,state,app_id,"
+            + "total_cents,expires_at,created_at,updated_at,client_ip,next_check_at)"
+            + " SELECT CONCAT('review',id),900000000000000+id,?,reference,'NATIVE','REVIEW',"
+            + "'test',250,NOW(),NOW(),NOW(),'127.0.0.1',NOW() FROM channel_difference"
+            + " WHERE reconciliation_id=?",
+        user,
+        statement);
+    var pending = payments.exceptions(null, 200);
+    assertTrue(pending.hasMore());
+    assertEquals(200, pending.records().size());
+    var olderPayment = payments.exceptions(pending.nextCursor(), 1).records().getFirst();
+    assertEquals("review" + open, olderPayment.id());
+    assertFalse(olderPayment.closeRequested());
+    assertNotNull(olderPayment.updatedAt());
+    actor("ADMIN", 2);
+    assertEquals(
+        "INVALID_CURSOR",
+        assertThrows(BusinessException.class, () -> payments.exceptions(pending.nextCursor(), 50))
+            .code());
+  }
+
+  @Test
+  void differenceReviewIsCommittedOnlyAlongsideItsAuditEntry() {
+    actor("ADMIN", 1);
+    // A missing store prevents the audit from obtaining its campus after the state update.
+    long missingStore = -1;
+    long difference =
+        db.insert(
+            "INSERT INTO channel_difference(reconciliation_id,store_id,reference,kind)"
+                + " VALUES(?,?,'orphan','LOCAL_ONLY')",
+            checkout,
+            missingStore);
+    assertEquals(
+        "NOT_FOUND",
+        assertThrows(
+                BusinessException.class, () -> finance.resolve(missingStore, difference, "check"))
+            .code());
+    var original = db.one("SELECT state,resolution FROM channel_difference WHERE id=?", difference);
+    assertEquals("OPEN", original.get("state"));
+    assertNull(original.get("resolution"));
+
+    db.update("UPDATE channel_difference SET store_id=? WHERE id=?", store, difference);
+    finance.resolve(store, difference, "checked");
+    var reviewed = finance.differences(store, null, 50, "REVIEWED").records().getFirst();
+    assertEquals("checked", reviewed.resolution());
+    assertEquals(
+        "DIFFERENCE_STATE",
+        assertThrows(BusinessException.class, () -> finance.resolve(store, difference, "duplicate"))
+            .code());
+    assertEquals(
+        1,
+        db.count(
+            "SELECT COUNT(*) FROM audit_log WHERE action='CHANNEL_DIFFERENCE_REVIEW'"
+                + " AND store_id=? AND target_id=? AND detail='checked'",
+            store,
+            difference));
+  }
+
+  @Test
   void realSignedPrepayAndEncryptedCallbackAreIdempotent() throws Exception {
     var intent = start();
     assertEquals("PENDING", intent.state(), intent.lastError() + " " + fixture.lastFailure.get());
@@ -342,7 +464,7 @@ class PaymentIntegrationTest {
 
     actor("ADMIN", 1);
     payments.retry(intent.id());
-    assertTrue(payments.exceptions().stream().noneMatch(row -> intent.id().equals(row.get("id"))));
+    assertTrue(payments.exceptions().stream().noneMatch(row -> intent.id().equals(row.id())));
     assertEquals(
         "PAYMENT_STATE", assertThrows(BusinessException.class, () -> payments.retry(intent.id())).code());
 

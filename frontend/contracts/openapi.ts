@@ -2343,7 +2343,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/order-exceptions/page": {
+    "/api/v1/platform/payment-exceptions/page": {
         parameters: {
             query?: never;
             header?: never;
@@ -2351,6 +2351,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["exceptions_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/order-exceptions/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exceptions_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2519,6 +2535,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchant/stores/{store}/channel-reconciliations/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["statements_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/stores/{store}/channel-differences": {
         parameters: {
             query?: never;
@@ -2527,6 +2559,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["differences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/stores/{store}/channel-differences/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["differences_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2997,6 +3045,9 @@ export interface components {
             consignee: string;
             phone: string;
         };
+        AddressId: {
+            id?: string;
+        };
         LocalUserUpdate: {
             name: string;
             enabled?: boolean;
@@ -3134,6 +3185,32 @@ export interface components {
             /** Format: int32 */
             delta?: number;
         };
+        CartItemResponse: {
+            id?: string;
+            userId?: string;
+            storeId?: string;
+            itemType?: string;
+            itemId?: string;
+            flavors?: {
+                [key: string]: string;
+            };
+            flavorHash?: string;
+            /** Format: int32 */
+            quantity?: number;
+            name?: string;
+            /** @example 12.00 */
+            price?: string;
+            image?: string;
+            status?: number | string;
+        };
+        CartResponse: {
+            storeId?: string;
+            storeName?: string;
+            campusId?: string;
+            campusName?: string;
+            cartVersion?: string;
+            items?: components["schemas"]["CartItemResponse"][];
+        };
         Version: {
             version: string;
         };
@@ -3144,6 +3221,10 @@ export interface components {
             /** Format: int32 */
             rating?: number;
             content: string;
+        };
+        ReorderResponse: {
+            cart?: components["schemas"]["CartResponse"];
+            skipped?: string[];
         };
         Aftersale: {
             kind: string;
@@ -3189,6 +3270,157 @@ export interface components {
             storeId?: string;
             cartItemIds?: string[];
             couponId?: string;
+        };
+        CheckoutResponse: {
+            id?: string;
+            userId?: string;
+            requestId?: string;
+            state?: string;
+            totalCents?: string;
+            paidAt?: string;
+            paidTimeSource?: string;
+            expiresAt?: string;
+            createdAt?: string;
+            version?: string;
+            quoteJson?: string;
+            paymentProvider?: string;
+            paymentState?: string;
+            paymentCloseRequested?: boolean;
+            orders?: components["schemas"]["OrderResponse"][];
+        };
+        DeliveryResponse: {
+            id?: string;
+            orderId?: string;
+            campusId?: string;
+            courierId?: string;
+            state?: string;
+            version?: string;
+        };
+        OrderAftersaleResponse: {
+            id?: string;
+            orderId?: string;
+            userId?: string;
+            storeId?: string;
+            kind?: string;
+            state?: string;
+            reason?: string;
+            decision?: string;
+            amountCents?: string;
+            feeCents?: string;
+            appealed?: boolean;
+            createdAt?: string;
+            version?: string;
+        };
+        OrderDetailResponse: {
+            id?: string;
+            name?: string;
+            image?: string;
+            orderId?: string;
+            dishId?: string;
+            setmealId?: string;
+            dishFlavor?: string;
+            /** Format: int32 */
+            number?: number;
+            /** @example 12.00 */
+            amount?: string;
+            lineTotalCents?: string;
+            /** Format: int32 */
+            refundedQuantity?: number;
+            /** Format: int32 */
+            reservedQuantity?: number;
+        };
+        OrderResponse: {
+            id?: string;
+            number?: string;
+            /** Format: int32 */
+            status?: number;
+            userId?: string;
+            addressBookId?: string;
+            orderTime?: string;
+            checkoutTime?: string;
+            /** Format: int32 */
+            payMethod?: number;
+            /** Format: int32 */
+            payStatus?: number;
+            /** @example 12.00 */
+            amount?: string;
+            remark?: string;
+            phone?: string;
+            address?: string;
+            userName?: string;
+            consignee?: string;
+            cancelReason?: string;
+            rejectionReason?: string;
+            cancelTime?: string;
+            estimatedDeliveryTime?: string;
+            deliveryStatus?: boolean;
+            deliveryTime?: string;
+            /** Format: int32 */
+            packAmount?: number;
+            /** Format: int32 */
+            tablewareNumber?: number;
+            tablewareStatus?: boolean;
+            requestId?: string;
+            version?: string;
+            businessDate?: string;
+            snapshotSource?: string;
+            buildingName?: string;
+            room?: string;
+            /** @example 12.00 */
+            deliveryFee?: string;
+            /** @example 12.00 */
+            packagingFee?: string;
+            payExpiresAt?: string;
+            deliveryStartedAt?: string;
+            courierId?: string;
+            deliveryOverdue?: boolean;
+            storeId?: string;
+            campusId?: string;
+            checkoutId?: string;
+            fulfillment?: string;
+            ready?: boolean;
+            completedAt?: string;
+            paidCents?: string;
+            refundedCents?: string;
+            reservedRefundCents?: string;
+            shopDiscountCents?: string;
+            platformDiscountCents?: string;
+            pickupCode?: string;
+            pickupPoint?: string;
+            stage?: string;
+            stageDeadlineAt?: string;
+            stageOverdue?: boolean;
+            /** Format: int32 */
+            pickupAttempts?: number;
+            storeName?: string;
+            campusName?: string;
+            details?: components["schemas"]["OrderDetailResponse"][];
+            delivery?: components["schemas"]["DeliveryResponse"];
+            aftersales?: components["schemas"]["OrderAftersaleResponse"][];
+            refunds?: components["schemas"]["RefundResponse"][];
+            reviewed?: boolean;
+        };
+        RefundItemResponse: {
+            name?: string;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        RefundResponse: {
+            id?: string;
+            orderId?: string;
+            aftersaleId?: string;
+            storeId?: string;
+            amountCents?: string;
+            state?: string;
+            /** Format: int32 */
+            attempts?: number;
+            nextAttemptAt?: string;
+            leaseUntil?: string;
+            lastError?: string;
+            createdAt?: string;
+            succeededAt?: string;
+            successTimeSource?: string;
+            items?: components["schemas"]["RefundItemResponse"][];
         };
         Create: {
             channel: string;
@@ -3360,6 +3592,21 @@ export interface components {
             /** Format: date */
             businessDate: string;
         };
+        ChannelStatement: {
+            id?: string;
+            storeId?: string;
+            /** Format: date */
+            businessDate?: string;
+            state?: string;
+            /** Format: int32 */
+            tradeCount?: number;
+            /** Format: int32 */
+            differenceCount?: number;
+            feeCents?: string;
+            billSha256?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         Login: {
             username: string;
             password: string;
@@ -3520,139 +3767,9 @@ export interface components {
             officialAccountBound?: boolean;
             closureState?: string;
         };
-        DeliveryResponse: {
-            id?: string;
-            orderId?: string;
-            campusId?: string;
-            courierId?: string;
-            state?: string;
-            version?: string;
-        };
-        OrderAftersaleResponse: {
-            id?: string;
-            orderId?: string;
-            userId?: string;
-            storeId?: string;
-            kind?: string;
-            state?: string;
-            reason?: string;
-            decision?: string;
-            amountCents?: string;
-            feeCents?: string;
-            appealed?: boolean;
-            createdAt?: string;
-            version?: string;
-        };
-        OrderDetailResponse: {
-            id?: string;
-            name?: string;
-            image?: string;
-            orderId?: string;
-            dishId?: string;
-            setmealId?: string;
-            dishFlavor?: string;
-            /** Format: int32 */
-            number?: number;
-            /** @example 12.00 */
-            amount?: string;
-            lineTotalCents?: string;
-            /** Format: int32 */
-            refundedQuantity?: number;
-            /** Format: int32 */
-            reservedQuantity?: number;
-        };
-        OrderResponse: {
-            id?: string;
-            number?: string;
-            /** Format: int32 */
-            status?: number;
-            userId?: string;
-            addressBookId?: string;
-            orderTime?: string;
-            checkoutTime?: string;
-            /** Format: int32 */
-            payMethod?: number;
-            /** Format: int32 */
-            payStatus?: number;
-            /** @example 12.00 */
-            amount?: string;
-            remark?: string;
-            phone?: string;
-            address?: string;
-            userName?: string;
-            consignee?: string;
-            cancelReason?: string;
-            rejectionReason?: string;
-            cancelTime?: string;
-            estimatedDeliveryTime?: string;
-            deliveryStatus?: boolean;
-            deliveryTime?: string;
-            /** Format: int32 */
-            packAmount?: number;
-            /** Format: int32 */
-            tablewareNumber?: number;
-            tablewareStatus?: boolean;
-            requestId?: string;
-            version?: string;
-            businessDate?: string;
-            snapshotSource?: string;
-            buildingName?: string;
-            room?: string;
-            /** @example 12.00 */
-            deliveryFee?: string;
-            /** @example 12.00 */
-            packagingFee?: string;
-            payExpiresAt?: string;
-            deliveryStartedAt?: string;
-            courierId?: string;
-            deliveryOverdue?: boolean;
-            storeId?: string;
-            campusId?: string;
-            checkoutId?: string;
-            fulfillment?: string;
-            ready?: boolean;
-            completedAt?: string;
-            paidCents?: string;
-            refundedCents?: string;
-            reservedRefundCents?: string;
-            shopDiscountCents?: string;
-            platformDiscountCents?: string;
-            pickupCode?: string;
-            pickupPoint?: string;
-            stage?: string;
-            stageDeadlineAt?: string;
-            stageOverdue?: boolean;
-            /** Format: int32 */
-            pickupAttempts?: number;
-            storeName?: string;
-            campusName?: string;
-            details?: components["schemas"]["OrderDetailResponse"][];
-            delivery?: components["schemas"]["DeliveryResponse"];
-            aftersales?: components["schemas"]["OrderAftersaleResponse"][];
-            refunds?: components["schemas"]["RefundResponse"][];
-            reviewed?: boolean;
-        };
-        RefundItemResponse: {
-            name?: string;
-            /** Format: int32 */
-            quantity?: number;
-        };
-        RefundResponse: {
-            id?: string;
-            orderId?: string;
-            aftersaleId?: string;
-            storeId?: string;
-            amountCents?: string;
-            state?: string;
-            /** Format: int32 */
-            attempts?: number;
-            nextAttemptAt?: string;
-            leaseUntil?: string;
-            lastError?: string;
-            createdAt?: string;
-            succeededAt?: string;
-            successTimeSource?: string;
-            items?: components["schemas"]["RefundItemResponse"][];
+        PaymentCapabilities: {
+            provider?: string;
+            channels?: string[];
         };
         SubscriptionTemplates: {
             enabled?: boolean;
@@ -3708,6 +3825,17 @@ export interface components {
         LocalProfile: {
             localAccount?: boolean;
             username?: string;
+        };
+        AddressResponse: {
+            id?: string;
+            buildingId?: string;
+            campusId?: string;
+            buildingName?: string;
+            room?: string;
+            consignee?: string;
+            phone?: string;
+            isDefault?: boolean;
+            enabled?: boolean;
         };
         LocalUsersPage: {
             records?: components["schemas"]["LocalUserView"][];
@@ -3811,6 +3939,22 @@ export interface components {
             paidCents?: string;
             childOrderCount?: string;
         };
+        PaymentExceptionView: {
+            id?: string;
+            checkoutId?: string;
+            state?: string;
+            lastError?: string;
+            /** Format: int32 */
+            attempts?: number;
+            closeRequested?: boolean;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        PagePaymentExceptionView: {
+            records: components["schemas"]["PaymentExceptionView"][];
+            nextCursor?: string;
+            hasMore: boolean;
+        };
         ExceptionView: {
             id?: string;
             orderId?: string;
@@ -3867,6 +4011,9 @@ export interface components {
             /** Format: date-time */
             generatedAt: string;
         };
+        Participant: {
+            storeId?: string;
+        };
         Entry: {
             id?: string;
             actorType?: string;
@@ -3878,6 +4025,27 @@ export interface components {
             createdAt?: string;
             storeId?: string;
             campusId?: string;
+        };
+        PageChannelStatement: {
+            records: components["schemas"]["ChannelStatement"][];
+            nextCursor?: string;
+            hasMore: boolean;
+        };
+        ChannelDifference: {
+            id?: string;
+            reconciliationId?: string;
+            storeId?: string;
+            reference?: string;
+            kind?: string;
+            expectedCents?: string;
+            actualCents?: string;
+            state?: string;
+            resolution?: string;
+        };
+        PageChannelDifference: {
+            records: components["schemas"]["ChannelDifference"][];
+            nextCursor?: string;
+            hasMore: boolean;
         };
         MerchantReview: {
             id?: string;
@@ -4076,7 +4244,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4105,7 +4282,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["AddressId"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -4129,7 +4306,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4186,7 +4372,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4210,7 +4405,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4234,7 +4438,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4258,7 +4471,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4283,7 +4505,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["Participant"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -4311,7 +4533,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4335,7 +4566,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4360,7 +4600,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4384,7 +4633,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4437,7 +4695,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4494,7 +4761,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4519,7 +4795,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4545,7 +4830,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4570,7 +4864,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4595,7 +4898,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4619,7 +4931,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4670,7 +4991,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4692,7 +5022,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4714,7 +5053,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4743,7 +5091,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CartResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -4771,7 +5119,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4793,7 +5150,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -4855,7 +5221,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["ReorderResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -4879,7 +5245,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5004,7 +5379,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5024,7 +5408,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5044,7 +5437,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5099,7 +5501,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5132,7 +5534,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5209,7 +5611,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5242,7 +5644,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5368,7 +5770,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5390,7 +5801,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5412,7 +5832,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5562,7 +5991,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5586,7 +6024,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5609,7 +6056,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["AddressResponse"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5640,7 +6087,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["AddressId"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -5664,7 +6111,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5686,7 +6142,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5806,7 +6271,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5826,7 +6300,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5908,7 +6391,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5963,7 +6455,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -5983,7 +6484,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6036,7 +6546,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6126,7 +6645,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6204,7 +6732,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6348,7 +6885,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6416,7 +6962,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6441,7 +6996,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["ChannelStatement"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -6474,7 +7029,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["ChannelStatement"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -6693,7 +7248,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6810,7 +7374,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6830,7 +7403,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6884,7 +7466,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6908,7 +7499,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -6932,7 +7532,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -7017,7 +7626,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -7035,7 +7653,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -7053,7 +7680,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -7104,7 +7740,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -7368,7 +8013,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CartResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -7525,9 +8170,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["PaymentCapabilities"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -7907,7 +8550,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -7965,7 +8608,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CheckoutResponse"];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -7992,7 +8635,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["CartResponse"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -8073,7 +8716,16 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: null;
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
             };
         };
     };
@@ -8579,7 +9231,7 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["PaymentExceptionView"][];
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -8588,6 +9240,36 @@ export interface operations {
         };
     };
     exceptions_1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: components["schemas"]["PagePaymentExceptionView"];
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    exceptions_2: {
         parameters: {
             query?: {
                 storeId?: string;
@@ -8933,6 +9615,38 @@ export interface operations {
             };
         };
     };
+    statements_2: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                store: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: components["schemas"]["PageChannelStatement"];
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     differences: {
         parameters: {
             query?: never;
@@ -8954,7 +9668,40 @@ export interface operations {
                         /** @example OK */
                         code: string;
                         message: string;
-                        data: Record<string, never>;
+                        data: components["schemas"]["ChannelDifference"][];
+                        /** Format: uuid */
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    differences_1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                state?: string;
+            };
+            header?: never;
+            path: {
+                store: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        /** @example OK */
+                        code: string;
+                        message: string;
+                        data: components["schemas"]["PageChannelDifference"];
                         /** Format: uuid */
                         requestId: string;
                     };

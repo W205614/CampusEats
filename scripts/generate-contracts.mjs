@@ -1,22 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import requireIsolatedTarget from './isolated-target.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const contract = path.join(root, 'frontend/contracts/openapi.json');
 if (process.argv.includes('--fetch')) {
-  const env = Object.fromEntries(
-    (await fs.readFile(path.resolve(root, process.env.CAMPUS_ENV_FILE || '.env'), 'utf8'))
-      .split(/\r?\n/)
-      .filter((l) => l.includes('=') && !l.startsWith('#'))
-      .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
-  );
-  const base = process.env.BASE_URL || 'http://localhost:' + (env.WEB_PORT || 18083);
+  requireIsolatedTarget();
+  const base = process.env.BASE_URL;
   const auth = await fetch(base + '/api/v1/admin/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: process.env.ADMIN_USERNAME || 'admin',
-      password: process.env.ADMIN_PASSWORD || env.DEMO_ADMIN_PASSWORD,
+      password: process.env.ADMIN_PASSWORD,
     }),
   }).then((r) => r.json());
   if (auth.code !== 'OK') throw new Error('Schema login failed: ' + auth.code);

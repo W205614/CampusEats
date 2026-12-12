@@ -40,6 +40,7 @@ class JobIsolationTest {
             mock(PaymentGateway.class),
             checkout,
             mock(PlatformScope.class),
+            mock(PlatformOrderEvents.class),
             mock(PlatformTransactionManager.class),
             true,
             operations,

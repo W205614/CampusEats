@@ -11,6 +11,7 @@ import com.campuseats.security.*;
 import com.wechat.pay.java.core.exception.ServiceException;
 import java.time.*;
 import java.util.*;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,6 +29,24 @@ public class PaymentService {
       String lastError,
       boolean closeRequested) {}
 
+  public record PaymentCapabilities(String provider, List<String> channels) {}
+
+  public record PaymentExceptionView(
+      String id,
+      long checkoutId,
+      String state,
+      String lastError,
+      int attempts,
+      boolean closeRequested,
+      LocalDateTime updatedAt) {}
+
+  private static final String EXCEPTIONS =
+      "SELECT id,checkout_id,state,last_error,attempts,close_requested,updated_at FROM"
+          + " payment_intent WHERE state IN ('UNKNOWN','REVIEW','CLOSING')";
+  private static final DataClassRowMapper<PaymentExceptionView> EXCEPTION =
+      DataClassRowMapper.newInstance(PaymentExceptionView.class);
+
+  private final CursorPages pages;
   private final Db db;
   private final Json json;
   private final Clock clock;
@@ -45,6 +64,7 @@ public class PaymentService {
       WechatPayChannel channel,
       CheckoutService checkouts,
       UserIdentityService identities,
+      CursorPages pages,
       PlatformTransactionManager manager) {
     this.db = db;
     this.json = json;
@@ -53,14 +73,13 @@ public class PaymentService {
     this.channel = channel;
     this.checkouts = checkouts;
     this.identities = identities;
+    this.pages = pages;
     tx = new TransactionTemplate(manager);
   }
 
-  public Map<String, Object> capabilities() {
-    return Map.of(
-        "provider",
+  public PaymentCapabilities capabilities() {
+    return new PaymentCapabilities(
         settings.enabled ? "WECHAT" : "MOCK",
-        "channels",
         settings.enabled ? List.of("MINI_PROGRAM", "JSAPI", "H5", "NATIVE") : List.of("MOCK"));
   }
 
@@ -529,12 +548,23 @@ public class PaymentService {
         });
   }
 
-  public List<Map<String, Object>> exceptions() {
+  public List<PaymentExceptionView> exceptions() {
     require(Actor.employee().role().equals("PLATFORM_ADMIN"), 403, "FORBIDDEN", "需要平台权限");
-    return db.rows(
-        "SELECT id,checkout_id,state,last_error,attempts,close_requested,updated_at FROM"
-            + " payment_intent WHERE state IN ('UNKNOWN','REVIEW','CLOSING') ORDER BY updated_at"
-            + " LIMIT 200");
+    return db.jdbc.query(EXCEPTIONS + " ORDER BY updated_at,id LIMIT 200", EXCEPTION);
+  }
+
+  public CursorPages.Page<PaymentExceptionView> exceptions(String cursor, Integer limit) {
+    require(Actor.employee().role().equals("PLATFORM_ADMIN"), 403, "FORBIDDEN", "需要平台权限");
+    int size = CursorPages.size(limit);
+    String binding = pages.scope("payment-exceptions");
+    // checkout_id is unique and remains stable when the channel updates an intent.
+    var rows =
+        db.jdbc.query(
+            EXCEPTIONS + " AND checkout_id<? ORDER BY checkout_id DESC LIMIT ?",
+            EXCEPTION,
+            pages.before(cursor, binding),
+            size + 1);
+    return pages.finish(rows, size, binding, PaymentExceptionView::checkoutId);
   }
 
   public void retry(String id) {

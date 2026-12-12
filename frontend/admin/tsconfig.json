@@ -14,6 +14,7 @@
     "src/**/*.ts",
     "src/**/*.vue",
     "tests/**/*.ts",
+    "acceptance/**/*.ts",
     "vite.config.ts",
     "../../frontend/contracts/**/*.ts"
   ]

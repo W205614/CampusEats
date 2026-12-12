@@ -48,6 +48,7 @@ public class OpenApiConfiguration {
                                     .pattern(
                                         java.util.Set.of(
                                                     "amountCents",
+                                                    "feeCents",
                                                     "netCents",
                                                     "openingNetCents",
                                                     "currentOrderNetCents",
@@ -110,8 +111,14 @@ public class OpenApiConfiguration {
                             op.getResponses()
                                 .forEach(
                                     (status, response) -> {
-                                      if (!status.startsWith("2") || response.getContent() == null)
-                                        return;
+                                      if (!status.startsWith("2")) return;
+                                      // ApiAdvice wraps void action results in a JSON envelope with null data.
+                                      if (status.equals("200") && response.getContent() == null)
+                                        response.setContent(
+                                            new Content().addMediaType(
+                                                "application/json",
+                                                new MediaType().schema(new JsonSchema().types(java.util.Set.of("null")))));
+                                      if (response.getContent() == null) return;
                                       response
                                           .getContent()
                                           .forEach(

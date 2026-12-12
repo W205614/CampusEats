@@ -1,6 +1,7 @@
 package com.campuseats.web;
 
 import com.campuseats.payment.*;
+import com.campuseats.platform.CursorPages;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -22,7 +23,7 @@ public class PaymentController {
   public record Create(@NotBlank String channel, @PositiveOrZero long version) {}
 
   @GetMapping("/user/payment-capabilities")
-  public Map<String, Object> capabilities() {
+  public PaymentService.PaymentCapabilities capabilities() {
     return payments.capabilities();
   }
 
@@ -41,8 +42,14 @@ public class PaymentController {
   }
 
   @GetMapping("/platform/payment-exceptions")
-  public Object exceptions() {
+  public List<PaymentService.PaymentExceptionView> exceptions() {
     return payments.exceptions();
+  }
+
+  @GetMapping("/platform/payment-exceptions/page")
+  public CursorPages.Page<PaymentService.PaymentExceptionView> exceptions(
+      @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limit) {
+    return payments.exceptions(cursor, limit);
   }
 
   @PostMapping("/platform/payment-exceptions/{id}/retry")

@@ -39,6 +39,8 @@ GHCR 分发由 `.github/workflows/publish-images.yml` 手动触发，输入精�
 | 性能身份与历史夹具 | `prepare-performance.mjs`                                                | 核验隔离项目、端口及卷；`--lunch` 增加3名热店员工会话，`--grow-history --history-orders` 将同一夹具递增至最多20万笔合成历史；`--refresh-sessions --source <原私有会话> --output <新文件>` 校验并重新鉴权同30用户/3店员，保留历史，不测登录容量 |
 | 有限性能测量       | `measure-performance.mjs`                                                | 默认测量1／5／10／30客户端读取及30客户端混合交易；`PERF_SCENARIO=lunch` 测量30用户三波集中交易与历史／对账读取，操作说明见运维指南                                                                                                             |
 
+`isolated-target.mjs` 在 Playwright、`generate-contracts.mjs --fetch` 及 `check-websocket.mjs` 登录前要求显式提供隔离回环地址 `BASE_URL` 和口令 `ADMIN_PASSWORD`，见[隔离环境示例](../docs/development.md#docker-浏览器回归)。
+
 `docker-read.ps1` 为运维命令提供带超时的 Docker 读取。制品下载入口调用 `github-artifact-transfer.ps1` 分段传输，并校验完整制品。
 签名存储地址返回401/403时，在原15分钟预算内最多向同一GitHub artifact刷新两次，仅续传本次调用已确认的前缀；未知旧文件仍拒绝续传。
 

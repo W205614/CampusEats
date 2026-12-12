@@ -4,13 +4,16 @@ import static com.campuseats.common.BusinessException.require;
 import static com.campuseats.payment.WechatPayChannel.*;
 
 import com.campuseats.infra.*;
+import com.campuseats.platform.CursorPages;
 import com.campuseats.platform.PlatformScope;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.io.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import org.apache.commons.csv.*;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -21,6 +24,42 @@ public class ChannelFinance {
 
   public record BillLine(String reference, String kind, long cents, long feeCents) {}
 
+  public record Participant(long storeId) {}
+
+  public record ChannelStatement(
+      long id,
+      long storeId,
+      LocalDate businessDate,
+      String state,
+      int tradeCount,
+      int differenceCount,
+      @Schema(type = "string", pattern = "^-?[0-9]+$") long feeCents,
+      String billSha256,
+      LocalDateTime createdAt) {}
+
+  public record ChannelDifference(
+      long id,
+      long reconciliationId,
+      long storeId,
+      String reference,
+      String kind,
+      Long expectedCents,
+      Long actualCents,
+      String state,
+      String resolution) {}
+
+  private static final String STATEMENTS =
+      "SELECT id,store_id,business_date,state,trade_count,difference_count,fee_cents,bill_sha256,"
+          + "created_at FROM channel_reconciliation WHERE store_id=?";
+  private static final String DIFFERENCES =
+      "SELECT id,reconciliation_id,store_id,reference,kind,expected_cents,actual_cents,state,"
+          + "resolution FROM channel_difference WHERE store_id=?";
+  private static final DataClassRowMapper<ChannelStatement> STATEMENT =
+      DataClassRowMapper.newInstance(ChannelStatement.class);
+  private static final DataClassRowMapper<ChannelDifference> DIFFERENCE =
+      DataClassRowMapper.newInstance(ChannelDifference.class);
+
+  private final CursorPages pages;
   private final Db db;
   private final PlatformScope scope;
   private final Clock clock;
@@ -31,12 +70,14 @@ public class ChannelFinance {
   public ChannelFinance(
       Db db,
       PlatformScope scope,
+      CursorPages pages,
       Clock clock,
       WechatPayChannel channel,
       WechatPaySettings settings,
       PlatformTransactionManager manager) {
     this.db = db;
     this.scope = scope;
+    this.pages = pages;
     this.clock = clock;
     this.channel = channel;
     this.settings = settings;
@@ -115,13 +156,15 @@ public class ChannelFinance {
         });
   }
 
-  public List<Map<String, Object>> jointCoupon(long coupon) {
+  public List<Participant> jointCoupon(long coupon) {
     scope.platform();
-    return db.rows(
-        "SELECT store_id FROM joint_coupon_store WHERE coupon_id=? ORDER BY store_id", coupon);
+    return db.jdbc.query(
+        "SELECT store_id FROM joint_coupon_store WHERE coupon_id=? ORDER BY store_id",
+        (row, index) -> new Participant(row.getLong("store_id")),
+        coupon);
   }
 
-  public Object reconcile(long store, LocalDate day) throws IOException {
+  public ChannelStatement reconcile(long store, LocalDate day) throws IOException {
     var merchant = merchant(store);
     require(!merchant.subMchid().isBlank(), 409, "MERCHANT_PAYMENT_UNAVAILABLE", "请先绑定子商户");
     require(day.isBefore(LocalDate.now(clock)), 400, "BILL_DATE", "只能对账已结束日期");
@@ -346,45 +389,74 @@ public class ChannelFinance {
         actual);
   }
 
-  public Object summary(long id, long store) {
-    scope.merchant(store, true);
-    return db.one(
-        "SELECT"
-            + " id,store_id,business_date,state,trade_count,difference_count,fee_cents,bill_sha256,created_at"
-            + " FROM channel_reconciliation WHERE id=? AND store_id=?",
-        id,
-        store);
+  private ChannelStatement summary(long id, long store) {
+    return db.jdbc.queryForObject(STATEMENTS + " AND id=?", STATEMENT, store, id);
   }
 
-  public Object statements(long store) {
+  public List<ChannelStatement> statements(long store) {
     scope.merchant(store, true);
-    return db.rows(
-        "SELECT"
-            + " id,store_id,business_date,state,trade_count,difference_count,fee_cents,bill_sha256,created_at"
-            + " FROM channel_reconciliation WHERE store_id=? ORDER BY business_date DESC LIMIT 100",
-        store);
+    return db.jdbc.query(STATEMENTS + " ORDER BY business_date DESC LIMIT 100", STATEMENT, store);
   }
 
-  public Object differences(long store) {
+  public CursorPages.Page<ChannelStatement> statements(long store, String cursor, Integer limit) {
     scope.merchant(store, true);
-    return db.rows(
-        "SELECT * FROM channel_difference WHERE store_id=? ORDER BY id DESC LIMIT 200", store);
+    int size = CursorPages.size(limit);
+    String binding = pages.scope("channel-statements", store);
+    var rows =
+        db.jdbc.query(
+            STATEMENTS + " AND id<? ORDER BY id DESC LIMIT ?",
+            STATEMENT,
+            store,
+            pages.before(cursor, binding),
+            size + 1);
+    return pages.finish(rows, size, binding, ChannelStatement::id);
+  }
+
+  public List<ChannelDifference> differences(long store) {
+    scope.merchant(store, true);
+    return db.jdbc.query(DIFFERENCES + " ORDER BY id DESC LIMIT 200", DIFFERENCE, store);
+  }
+
+  public CursorPages.Page<ChannelDifference> differences(
+      long store, String cursor, Integer limit, String state) {
+    scope.merchant(store, true);
+    require(
+        state == null || Set.of("OPEN", "REVIEWED").contains(state),
+        400,
+        "INVALID_STATE",
+        "渠道差异状态不正确");
+    int size = CursorPages.size(limit);
+    String binding = pages.scope("channel-differences", store, state);
+    var args = new ArrayList<Object>();
+    args.add(store);
+    if (state != null) args.add(state);
+    args.add(pages.before(cursor, binding));
+    args.add(size + 1);
+    var rows =
+        db.jdbc.query(
+            DIFFERENCES + (state == null ? "" : " AND state=?") + " AND id<? ORDER BY id DESC LIMIT ?",
+            DIFFERENCE,
+            args.toArray());
+    return pages.finish(rows, size, binding, ChannelDifference::id);
   }
 
   public void resolve(long store, long id, String reason) {
     scope.platform();
-    require(
-        db.update(
-                "UPDATE channel_difference SET state='REVIEWED',resolution=? WHERE id=? AND"
-                    + " store_id=? AND state='OPEN'",
-                reason,
-                id,
-                store)
-            == 1,
-        409,
-        "DIFFERENCE_STATE",
-        "差异不存在或已处理");
-    scope.audit("CHANNEL_DIFFERENCE_REVIEW", id, store, reason);
+    tx.executeWithoutResult(
+        status -> {
+          require(
+              db.update(
+                      "UPDATE channel_difference SET state='REVIEWED',resolution=? WHERE id=? AND"
+                          + " store_id=? AND state='OPEN'",
+                      reason,
+                      id,
+                      store)
+                  == 1,
+              409,
+              "DIFFERENCE_STATE",
+              "差异不存在或已处理");
+          scope.audit("CHANNEL_DIFFERENCE_REVIEW", id, store, reason);
+        });
   }
 
   private LocalDateTime now() {

@@ -1,13 +1,8 @@
-import fs from 'node:fs/promises';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
-const env = Object.fromEntries(
-  (await fs.readFile('.env', 'utf8'))
-    .split(/\r?\n/)
-    .filter((l) => l.includes('=') && !l.startsWith('#'))
-    .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
-);
-const base = process.env.BASE_URL || `http://localhost:${env.WEB_PORT || 18083}`;
+import requireIsolatedTarget from './isolated-target.mjs';
+requireIsolatedTarget();
+const base = process.env.BASE_URL;
 const origin = new URL(base).origin;
 let token = '';
 async function call(path, method = 'POST', body) {
@@ -46,7 +41,7 @@ function connect(ticket, allowedOrigin) {
 }
 const login = await call('/auth/login', 'POST', {
   username: process.env.ADMIN_USERNAME || 'admin',
-  password: process.env.ADMIN_PASSWORD || env.DEMO_ADMIN_PASSWORD,
+  password: process.env.ADMIN_PASSWORD,
 });
 token = login.token;
 const { ticket } = await call('/ws-ticket');

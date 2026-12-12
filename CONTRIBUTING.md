@@ -53,7 +53,7 @@ node scripts/generate-contracts.mjs
 git diff -- frontend/contracts/openapi.ts
 ```
 
-接口变更需要同步真实 OpenAPI 快照并重新生成类型。`generate-contracts.mjs --fetch` 会登录指定后端，应先按[开发说明](docs/development.md)和[脚本导航](scripts/README.md)准备隔离环境，再检查快照与生成结果。
+接口变更需要同步真实 OpenAPI 快照并重新生成类型。`generate-contracts.mjs --fetch`、`check-websocket.mjs` 和 Playwright 回归都会登录后端，必须按[开发说明](docs/development.md#docker-浏览器回归)准备隔离环境，显式设置 `BASE_URL` 和 `ADMIN_PASSWORD`。CI 也遵守同一限制，另用独立数据库执行支付异常专项。
 
 数据库使用新增 Flyway 迁移，保留已经执行过的历史迁移，并验证升级后的旧记录与新结构。写入式浏览器测试、容量测试、迁移及恢复使用独立 Compose 项目、端口、凭据和数据卷。发布与备份脚本会暂停写入或更新恢复指针，执行前按[升级与回滚说明](docs/platform-deployment.md)安排维护窗口。
 

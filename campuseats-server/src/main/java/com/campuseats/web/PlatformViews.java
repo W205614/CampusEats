@@ -3,6 +3,7 @@ package com.campuseats.web;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Explicit public contracts; presence preserves role-specific omissions and legacy nulls. */
@@ -14,6 +15,37 @@ public final class PlatformViews {
     @Schema(hidden = true)
     Set<String> presentFields();
   }
+
+  public record AddressResponse(
+      String id, String buildingId, String campusId, String buildingName, String room,
+      String consignee, String phone, Boolean isDefault, Boolean enabled,
+      @JsonIgnore @Schema(hidden = true) Set<String> presentFields) implements Projected {}
+
+  public record AddressId(String id) {}
+
+  public record CartItemResponse(
+      String id, String userId, String storeId, String itemType, String itemId,
+      Map<String, String> flavors, String flavorHash, Integer quantity,
+      String name, String price, String image,
+      // MySQL returns INT for individual carts and BIGINT for the joined COALESCE.
+      @Schema(oneOf = {Integer.class, String.class}) Object status,
+      @JsonIgnore @Schema(hidden = true) Set<String> presentFields) implements Projected {}
+
+  public record CartResponse(
+      String storeId, String storeName, String campusId, String campusName, String cartVersion,
+      List<CartItemResponse> items,
+      @JsonIgnore @Schema(hidden = true) Set<String> presentFields) implements Projected {}
+
+  public record ReorderResponse(
+      CartResponse cart, List<String> skipped,
+      @JsonIgnore @Schema(hidden = true) Set<String> presentFields) implements Projected {}
+
+  public record CheckoutResponse(
+      String id, String userId, String requestId, String state, String totalCents,
+      String paidAt, String paidTimeSource, String expiresAt, String createdAt, String version, String quoteJson,
+      String paymentProvider, String paymentState, Boolean paymentCloseRequested,
+      List<OrderResponse> orders,
+      @JsonIgnore @Schema(hidden = true) Set<String> presentFields) implements Projected {}
 
   public record StorePageResponse(
       List<StoreResponse> records, String nextCursor, boolean hasMore) {}

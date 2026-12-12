@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, onUnmounted, watch } from 'vue';
+import { useEvidencePreview } from '../evidence-preview';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
 import { request } from '../platform-api';
@@ -47,8 +48,8 @@ const route = useRoute(),
   editing = ref(''),
   buildingName = ref(''),
   decision = ref(''),
-  reply = ref(''),
-  imageUrl = ref('');
+  reply = ref('');
+const { imageUrl, viewEvidence, closeEvidence } = useEvidencePreview();
 const { stores, storeHasMore, storeLoading, loadStores } = useStorePages();
 async function moreStores() {
   try {
@@ -486,27 +487,6 @@ async function hide(r: Review) {
     notifyError(e);
   }
 }
-async function viewEvidence(id: string) {
-  try {
-    const response = await fetch('/api/v1/evidence/' + id, {
-      headers: { Authorization: 'Bearer ' + session.session?.token },
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => null);
-      const fallback =
-        response.status === 429 || response.status === 503
-          ? '举证读取繁忙，请稍后重试'
-          : '无法读取该图片，请确认权限或稍后重试';
-      throw new Error(
-        typeof result?.message === 'string' && result.message ? result.message : fallback,
-      );
-    }
-    if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
-    imageUrl.value = URL.createObjectURL(await response.blob());
-  } catch (e) {
-    notifyError(e);
-  }
-}
 onMounted(async () => {
   mounted = true;
   if (platform.value) {
@@ -531,7 +511,6 @@ onUnmounted(() => {
   form.value.password = '';
   sequence++;
   if (timer) clearInterval(timer);
-  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
 });
 </script>
 <template>
@@ -798,7 +777,7 @@ onUnmounted(() => {
       <el-button type="primary" :loading="busy" @click="saveStaff">保存</el-button>
     </template>
   </el-dialog>
-  <el-dialog :model-value="!!imageUrl" title="售后举证" @close="imageUrl = ''">
+  <el-dialog :model-value="!!imageUrl" title="售后举证" @close="closeEvidence">
     <img :src="imageUrl" style="max-width: 100%" />
   </el-dialog>
   <el-dialog

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class FulfillmentService {
   private final Db db;
   private final PlatformScope scope;
+  private final PlatformOrderEvents orderEvents;
   private final QuotaService quotas;
   private final Clock clock;
   private final com.campuseats.security.RateLimits limits;
@@ -24,11 +25,13 @@ public class FulfillmentService {
   public FulfillmentService(
       Db db,
       PlatformScope scope,
+      PlatformOrderEvents orderEvents,
       QuotaService quotas,
       Clock clock,
       com.campuseats.security.RateLimits limits) {
     this.db = db;
     this.scope = scope;
+    this.orderEvents = orderEvents;
     this.quotas = quotas;
     this.clock = clock;
     this.limits = limits;
@@ -202,7 +205,7 @@ public class FulfillmentService {
     int status = Db.integer(order, "status");
     require(status >= 2 && status <= 4, 409, "ORDER_STATE", "当前订单不支持催单");
     limits.check("reminder:" + a.id() + ":" + id, 1, 60);
-    scope.event(id, "ORDER_REMINDER");
+    orderEvents.append(id, "ORDER_REMINDER");
     scope.audit("ORDER_REMINDER", id, Db.id(order, "store_id"), "用户催单");
   }
 
@@ -339,7 +342,7 @@ public class FulfillmentService {
       }
       default -> require(false, 400, "INVALID_ACTION", "不支持的订单操作");
     }
-    scope.event(id, "ORDER_" + action.toUpperCase(Locale.ROOT));
+    orderEvents.append(id, "ORDER_" + action.toUpperCase(Locale.ROOT));
     scope.audit(
         "ORDER_" + action.toUpperCase(Locale.ROOT),
         id,
@@ -397,7 +400,7 @@ public class FulfillmentService {
         id,
         store,
         "courier=" + order.get("courier_id") + "->" + input.courierId() + ";state=" + expected);
-    scope.event(id, "ORDER_REASSIGNED");
+    orderEvents.append(id, "ORDER_REASSIGNED");
     return detail(id);
   }
 
@@ -444,7 +447,7 @@ public class FulfillmentService {
             + ";status="
             + status
             + "->6");
-    scope.event(id, "ORDER_EXCEPTION_CANCELLED");
+    orderEvents.append(id, "ORDER_EXCEPTION_CANCELLED");
     return detail(id);
   }
 
@@ -475,7 +478,7 @@ public class FulfillmentService {
             + " id=?",
         now(),
         id);
-    scope.event(id, "ORDER_COMPLETED");
+    orderEvents.append(id, "ORDER_COMPLETED");
     scope.audit("PICKUP_VERIFY", id, Db.id(o, "store_id"), "自取核销完成");
     return Map.of("verified", true);
   }
@@ -556,7 +559,7 @@ public class FulfillmentService {
         "DELIVERY_CLAIMED",
         "任务已被抢走或状态变化");
     db.update("UPDATE orders SET courier_id=?,version=version+1 WHERE id=?", a.id(), o.get("id"));
-    scope.event(Db.id(o, "id"), "DELIVERY_ASSIGNED");
+    orderEvents.append(Db.id(o, "id"), "DELIVERY_ASSIGNED");
     scope.audit("DELIVERY_CLAIM", Db.id(o, "id"), Db.id(o, "store_id"), "配送员抢单");
   }
 

@@ -13,11 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class AftersaleService {
   private final Db db;
   private final PlatformScope scope;
+  private final PlatformOrderEvents orderEvents;
   private final Clock clock;
 
-  public AftersaleService(Db db, PlatformScope scope, Clock clock) {
+  public AftersaleService(
+      Db db, PlatformScope scope, PlatformOrderEvents orderEvents, Clock clock) {
     this.db = db;
     this.scope = scope;
+    this.orderEvents = orderEvents;
     this.clock = clock;
   }
 
@@ -83,7 +86,7 @@ public class AftersaleService {
             "图片不属于当前订单或已绑定其他申请");
     }
     scope.audit("AFTERSALE_APPLY", id, Db.id(o, "store_id"), input.reason());
-    scope.event(order, "AFTERSALE_APPLY");
+    orderEvents.append(order, "AFTERSALE_APPLY");
     return id;
   }
 
@@ -258,7 +261,7 @@ public class AftersaleService {
     }
     scope.audit(
         platform ? "AFTERSALE_RULE" : "AFTERSALE_DECIDE", id, Db.id(o, "store_id"), input.reason());
-    scope.event(Db.id(o, "id"), "AFTERSALE_DECIDED");
+    orderEvents.append(Db.id(o, "id"), "AFTERSALE_DECIDED");
   }
 
   private void release(Map<String, Object> r) {

@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-test.use({ baseURL: process.env.CLIENT_URL || process.env.BASE_URL || 'http://localhost:18083' });
 
 test('cancel appeals use the current order stage even when the order is outside loaded history', async ({
   page,

@@ -17,6 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.*;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
@@ -88,7 +89,8 @@ class OperationsIntegrationTest {
   @org.springframework.test.context.bean.override.mockito.MockitoSpyBean Db db;
   @Autowired OperationsService operations;
   @Autowired FulfillmentService fulfillment;
-  @Autowired PlatformScope scope;
+  @Autowired PlatformOrderEvents orderEvents;
+  @Autowired PlatformJobs jobs;
   @Autowired InboxService inbox;
   @Autowired BusinessMessages messages;
   @Autowired CollectionPages pages;
@@ -115,7 +117,7 @@ class OperationsIntegrationTest {
   }
 
   private void event(String type) {
-    new TransactionTemplate(manager).executeWithoutResult(s -> scope.event(order, type));
+    new TransactionTemplate(manager).executeWithoutResult(s -> orderEvents.append(order, type));
   }
 
   @BeforeEach
@@ -195,6 +197,58 @@ class OperationsIntegrationTest {
     assertEquals(e.deadlineAt(), history.deadlineAt());
     assertEquals(
         "PREPARING", db.one("SELECT stage FROM order_stage WHERE order_id=?", order).get("stage"));
+  }
+
+  @Test
+  void orderEventRequiresAndRollsBackWithTheBusinessTransaction() {
+    assertThrows(
+        IllegalTransactionStateException.class, () -> orderEvents.append(order, "ORDER_READY"));
+    new TransactionTemplate(manager)
+        .executeWithoutResult(
+            status -> {
+              orderEvents.append(order, "ORDER_READY");
+              assertEquals(1, db.count("SELECT COUNT(*) FROM order_stage WHERE order_id=?", order));
+              assertTrue(db.count("SELECT COUNT(*) FROM inbox_message WHERE order_id=?", order) > 0);
+              status.setRollbackOnly();
+            });
+    assertEquals(
+        0,
+        db.count(
+            "SELECT COUNT(*) FROM outbox_event WHERE aggregate_id=? AND event_type='ORDER_READY'",
+            order));
+    assertEquals(0, db.count("SELECT COUNT(*) FROM order_stage WHERE order_id=?", order));
+    assertEquals(0, db.count("SELECT COUNT(*) FROM inbox_message WHERE order_id=?", order));
+  }
+
+  @Test
+  void manualRetriesRemainFailedWhenTheAuditCannotBeWritten() {
+    long refund =
+        db.insert(
+            "INSERT INTO refund_request(order_id,store_id,amount_cents,state,next_attempt_at,created_at)"
+                + " VALUES(?,?,100,'FAILED',NOW(),NOW())",
+            order,
+            store);
+    long event =
+        db.insert(
+            "INSERT INTO outbox_event(event_type,aggregate_id,payload,state,next_attempt_at,created_at,store_id)"
+                + " VALUES('ORDER_READY',?,'{}','FAILED',NOW(),NOW(),?)",
+            order,
+            store);
+    var failure = new IllegalStateException("Audit unavailable");
+    org.mockito.Mockito.doThrow(failure)
+        .when(db)
+        .update(
+            org.mockito.ArgumentMatchers.startsWith("INSERT INTO audit_log"),
+            org.mockito.ArgumentMatchers.any(Object[].class));
+    try {
+      assertSame(failure, assertThrows(IllegalStateException.class, () -> jobs.retry(refund)));
+      assertSame(failure, assertThrows(IllegalStateException.class, () -> jobs.retryEvent(event)));
+    } finally {
+      org.mockito.Mockito.reset(db);
+    }
+    assertEquals(
+        "FAILED", db.one("SELECT state FROM refund_request WHERE id=?", refund).get("state"));
+    assertEquals("FAILED", db.one("SELECT state FROM outbox_event WHERE id=?", event).get("state"));
   }
 
   @Test

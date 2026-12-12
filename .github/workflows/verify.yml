@@ -73,8 +73,8 @@ jobs:
           npm audit --prefix frontend/client --registry=https://registry.npmjs.org --json > .local/audit-client.json || true
           node scripts/check-client-audit.mjs
           node --test scripts/check-client-audit.test.mjs
-      - name: Verify isolated performance fixture boundaries
-        run: node --test scripts/prepare-performance.test.mjs scripts/measure-performance.test.mjs
+      - name: Verify isolated target and performance fixture boundaries
+        run: node --test scripts/isolated-target.test.mjs scripts/prepare-performance.test.mjs scripts/measure-performance.test.mjs
       - name: Verify matching source inventory and checksum gates
         run: python3 -m unittest discover -s scripts/tests -p test_image_sources.py
       - name: Verify Prometheus alert rules
@@ -100,7 +100,10 @@ jobs:
           ./scripts/tests/test-release-materials.ps1
           ./scripts/tests/test-restore-ownership.ps1
           ./scripts/tests/test-docker-context.ps1
+          if (Test-Path -LiteralPath .env) { throw 'Expected a clean CI workspace.' }
+          (Get-Content .env.example -Raw).Replace('18083','18183') | Set-Content .env -NoNewline
           ./scripts/start.ps1 -SkipVerify
+          'BASE_URL=http://127.0.0.1:18183' >> $env:GITHUB_ENV
       - name: Verify static resources through the production Nginx template
         shell: pwsh
         run: ./scripts/tests/test-production-static.ps1
@@ -127,13 +130,39 @@ jobs:
             [void](Resolve-ReleaseImageIdentity -Expected $identity -Actual $actual)
           }
       - name: Compare live API schema
-        run: node scripts/generate-contracts.mjs --fetch && git diff --exit-code -- frontend/contracts/openapi.json frontend/contracts/openapi.ts
+        run: |
+          ADMIN_PASSWORD="$(sed -n 's/^DEMO_ADMIN_PASSWORD=//p' .env)" node scripts/generate-contracts.mjs --fetch
+          git diff --exit-code -- frontend/contracts/openapi.json frontend/contracts/openapi.ts
       - name: Check deployment smoke and root redirect
         shell: pwsh
-        run: ./scripts/smoke.ps1
+        run: ./scripts/smoke.ps1 -BaseUrl $env:BASE_URL
       - run: npx --prefix frontend/admin playwright install --with-deps chromium
-      - run: npm run test --prefix frontend/admin
-      - run: node scripts/check-websocket.mjs
+      - name: Verify browser journeys and WebSocket lifecycle
+        run: |
+          export ADMIN_PASSWORD="$(sed -n 's/^DEMO_ADMIN_PASSWORD=//p' .env)"
+          npm run test --prefix frontend/admin
+          node scripts/check-websocket.mjs
+      - name: Verify payment exceptions against a dedicated synthetic database
+        shell: pwsh
+        run: |
+          $env:STABILITY_PROJECT = 'campuseats-stability-' + [guid]::NewGuid().ToString('N')
+          $env:WEB_PORT = '28183'
+          $env:BASE_URL = "http://127.0.0.1:$env:WEB_PORT"
+          $env:ALLOWED_ORIGINS = $env:BASE_URL
+          foreach ($key in 'MYSQL_ROOT_PASSWORD','MYSQL_PASSWORD','REDIS_PASSWORD','JWT_ADMIN_SECRET','DEMO_ADMIN_PASSWORD') {
+            [Environment]::SetEnvironmentVariable($key, [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)))
+          }
+          $env:ADMIN_PASSWORD = $env:DEMO_ADMIN_PASSWORD
+          $fixture = @('compose','--env-file','.env.example','-p',$env:STABILITY_PROJECT,'-f','compose.yaml')
+          try {
+            & docker @fixture up -d --no-build --pull never --wait --wait-timeout 300
+            if ($LASTEXITCODE -ne 0) { throw 'Payment acceptance environment failed to start.' }
+            npm run test --prefix frontend/admin -- --config playwright.stability.config.ts
+            if ($LASTEXITCODE -ne 0) { throw 'Payment acceptance failed.' }
+          } finally {
+            & docker @fixture down --volumes
+            if ($LASTEXITCODE -ne 0) { throw 'Payment fixture cleanup failed.' }
+          }
       - name: Verify shared state across two backend instances
         shell: pwsh
         run: ./scripts/verify-cluster.ps1 -ServerImage campuseats-server:v1
@@ -141,7 +170,7 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/safe-backup.ps1 -Destination (Join-Path $PWD '.local/backups/ci-restore')
-          ./scripts/smoke.ps1
+          ./scripts/smoke.ps1 -BaseUrl $env:BASE_URL
           ./scripts/ops-check.ps1
       - name: Scan all four service images and retain SBOMs
         shell: pwsh
@@ -180,6 +209,8 @@ jobs:
             campuseats-server/target/surefire-reports
             .local/playwright-results
             .local/playwright-report
+            .local/stability-closeout/payment-browser-results
+            .local/stability-closeout/payment-browser-report
             .local/audit-client.json
             .local/backups/ci-restore/restore-check.txt
             .local/security/

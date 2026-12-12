@@ -42,6 +42,16 @@
 | `GET /api/v1/platform/payment-exceptions`             | 平台查询结果未知、关单中及人工核对状态                                      |
 | `POST /api/v1/platform/payment-exceptions/{id}/retry` | 平台对人工核对状态重新查单，不重新生成资金请求编号                          |
 
+工作台通过以下 GET 接口翻页，首屏省略 `cursor`，按返回的 `nextCursor` 继续请求，`hasMore=false` 时结束。每页默认 50 条，最多 200 条。切换账号、店铺或筛选条件后从第一页开始。
+
+| 接口 | 范围与排序 |
+| --- | --- |
+| `/api/v1/platform/payment-exceptions/page` | 平台管理员，结算单 ID 倒序 |
+| `/api/v1/merchant/stores/{store}/channel-reconciliations/page` | 授权店铺，账单记录 ID 倒序 |
+| `/api/v1/merchant/stores/{store}/channel-differences/page` | 授权店铺，差异 ID 倒序。传入 `state=OPEN` 或 `REVIEWED`，省略时查询全部 |
+
+旧数组接口最多返回 200 条待核对支付、100 条账单或 200 条差异。工作台默认仅显示未处理差异。平台记录核对依据时，差异状态和审计记录在同一事务中提交。
+
 平台管理员可在「渠道收款与对账」的待核对支付列表查看处理失败次数、最近更新时间（北京时间）和是否已请求关单。失败次数为当前连续失败次数，渠道查询确认结果或重新开始处理时按原状态机更新。
 
 `channel` 支持 `MINI_PROGRAM/JSAPI/H5/NATIVE`。前端动作分别为 `requestPayment/wechatBridge/redirect/qrCode`。支付成功以服务端验签回调或主动查单结果为准。

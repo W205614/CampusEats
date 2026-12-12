@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
@@ -18,6 +19,7 @@ public class PlatformJobs {
   private final com.campuseats.finance.LedgerService ledger;
   private final CheckoutService checkouts;
   private final PlatformScope scope;
+  private final PlatformOrderEvents orderEvents;
   private final TransactionTemplate tx;
   private final boolean enabled;
   private final RuntimeOperations operations;
@@ -33,6 +35,7 @@ public class PlatformJobs {
       PaymentGateway gateway,
       CheckoutService checkouts,
       PlatformScope scope,
+      PlatformOrderEvents orderEvents,
       PlatformTransactionManager manager,
       @Value("${campus.tasks-enabled:true}") boolean enabled,
       RuntimeOperations operations,
@@ -43,6 +46,7 @@ public class PlatformJobs {
     this.gateway = gateway;
     this.checkouts = checkouts;
     this.scope = scope;
+    this.orderEvents = orderEvents;
     this.tx = new TransactionTemplate(manager);
     this.enabled = enabled;
     this.operations = operations;
@@ -195,7 +199,7 @@ public class PlatformJobs {
                     + " WHERE id=?",
                 now(),
                 current.get("id"));
-            scope.event(Db.id(order, "id"), "ORDER_REFUNDED", Db.id(current, "id"));
+            orderEvents.append(Db.id(order, "id"), "ORDER_REFUNDED", Db.id(current, "id"));
             ledger.refund(Db.id(current, "id"));
             db.update(
                 "INSERT INTO"
@@ -251,6 +255,7 @@ public class PlatformJobs {
     return rows;
   }
 
+  @Transactional
   public void retry(long id) {
     var r = db.one("SELECT * FROM refund_request WHERE id=?", id);
     com.campuseats.common.BusinessException.require(r != null, 404, "NOT_FOUND", "退款任务不存在");
@@ -303,6 +308,7 @@ public class PlatformJobs {
         args.toArray());
   }
 
+  @Transactional
   public void retryEvent(long id) {
     var event = db.one("SELECT store_id FROM outbox_event WHERE id=?", id);
     com.campuseats.common.BusinessException.require(event != null, 404, "NOT_FOUND", "通知任务不存在");

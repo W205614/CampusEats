@@ -37,7 +37,7 @@ class PaymentLoggingTest {
     var payments =
         new PaymentService(
             db, null, clock, new WechatPaySettings(new org.springframework.mock.env.MockEnvironment()),
-            channel, null, null, mock(org.springframework.transaction.PlatformTransactionManager.class));
+            channel, null, null, null, mock(org.springframework.transaction.PlatformTransactionManager.class));
     Logger logger = (Logger) LoggerFactory.getLogger(PaymentService.class);
     var output = new ListAppender<ILoggingEvent>();
     output.start();

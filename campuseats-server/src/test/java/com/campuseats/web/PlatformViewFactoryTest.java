@@ -11,6 +11,22 @@ import org.junit.jupiter.api.Test;
 
 class PlatformViewFactoryTest {
   @Test
+  void checkoutAndCartProjectionsPreserveHistoricalAndJoinedFields() {
+    Map<String, Object> checkout =
+        Map.of("paid_time_source", "LEGACY_UNKNOWN", "orders", List.of(Map.of("id", 15L)));
+    assertEquals(
+        ApiAdvice.wire(checkout),
+        ApiAdvice.wire(PlatformViewFactory.project(PlatformViews.CheckoutResponse.class, checkout)));
+    for (Number status : List.<Number>of(1, 1L)) {
+      Map<String, Object> cart =
+          Map.of("items", List.of(Map.of("quantity", 1, "status", status, "flavors", Map.of("辣度", "微辣"))));
+      assertEquals(
+          ApiAdvice.wire(cart),
+          ApiAdvice.wire(PlatformViewFactory.project(PlatformViews.CartResponse.class, cart)));
+    }
+  }
+
+  @Test
   void orderProjectionPreservesNullsNestedValuesAndRoleSpecificOmissions() {
     var detail = new LinkedHashMap<String, Object>();
     detail.put("id", 9L);

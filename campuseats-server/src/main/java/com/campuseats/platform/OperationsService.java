@@ -41,14 +41,21 @@ public class OperationsService {
 
   private final Db db;
   private final PlatformScope scope;
+  private final PlatformOrderEvents orderEvents;
   private final CursorPages pages;
   private final Clock clock;
   private final FulfillmentStages stages;
 
   public OperationsService(
-      Db db, PlatformScope scope, CursorPages pages, Clock clock, FulfillmentStages stages) {
+      Db db,
+      PlatformScope scope,
+      PlatformOrderEvents orderEvents,
+      CursorPages pages,
+      Clock clock,
+      FulfillmentStages stages) {
     this.db = db;
     this.scope = scope;
+    this.orderEvents = orderEvents;
     this.pages = pages;
     this.clock = clock;
     this.stages = stages;
@@ -217,7 +224,7 @@ public class OperationsService {
             stage.get("migrated"),
             cause,
             LocalDateTime.now(clock))
-        == 1) scope.event(Db.id(o, "id"), "ORDER_EXCEPTION");
+        == 1) orderEvents.append(Db.id(o, "id"), "ORDER_EXCEPTION");
   }
 
   @Transactional

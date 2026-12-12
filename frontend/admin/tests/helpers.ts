@@ -1,14 +1,7 @@
 import { test as base, expect, type Page, type APIRequestContext } from '@playwright/test';
-import fs from 'node:fs';
 import type { Session } from '../../contracts/models';
 export function password() {
-  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
-  const line = fs
-    .readFileSync('../../.env', 'utf8')
-    .split(/\r?\n/)
-    .find((l) => l.startsWith('DEMO_ADMIN_PASSWORD='));
-  if (!line) throw new Error('Missing demo password');
-  return line.slice(line.indexOf('=') + 1);
+  return process.env.ADMIN_PASSWORD!;
 }
 export async function call<T>(
   request: APIRequestContext,
@@ -32,7 +25,7 @@ export const test = base.extend<{}, { adminSession: Session; userSession: Sessio
   adminSession: [
     async ({ playwright }, use) => {
       const r = await playwright.request.newContext({
-        baseURL: process.env.BASE_URL || 'http://localhost:18083',
+        baseURL: process.env.BASE_URL,
       });
       const session = await call<Session>(r, '/admin/auth/login', '', 'POST', {
         username: 'admin',
@@ -46,7 +39,7 @@ export const test = base.extend<{}, { adminSession: Session; userSession: Sessio
   userSession: [
     async ({ playwright }, use) => {
       const r = await playwright.request.newContext({
-        baseURL: process.env.BASE_URL || 'http://localhost:18083',
+        baseURL: process.env.BASE_URL,
       });
       const session = await call<Session>(r, '/user/auth/demo', '', 'POST', { account: 3 });
       await use(session);

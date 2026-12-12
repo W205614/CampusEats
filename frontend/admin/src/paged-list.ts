@@ -2,6 +2,7 @@ import { ref, watch, onUnmounted, type Ref } from 'vue';
 import { request } from './platform-api';
 import { notifyError } from './api';
 import { useSession } from './stores/session';
+import { cursorUrl, mergePage } from '../../contracts/paging';
 import type { CursorPage } from '../../contracts/platform';
 
 export function usePagedList<T>(path: () => string, key: (row: T) => string) {
@@ -29,19 +30,11 @@ export function usePagedList<T>(path: () => string, key: (row: T) => string) {
     const current = ++sequence,
       expected = scope();
     loading.value = true;
-    const target =
-      path() +
-      (path().includes('?') ? '&' : '?') +
-      'limit=50' +
-      (!reset && cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+    const target = cursorUrl(path(), reset ? null : cursor);
     try {
       const page = await request<CursorPage<T>>(target);
       if (!alive || current !== sequence || expected !== scope()) return false;
-      if (!Array.isArray(page.records) || typeof page.hasMore !== 'boolean')
-        throw new Error('分页响应不完整，请重试');
-      const values = new Map((reset ? [] : records.value).map((row) => [key(row), row]));
-      page.records.forEach((row) => values.set(key(row), row));
-      records.value = [...values.values()];
+      records.value = mergePage(reset ? [] : records.value, page, key);
       cursor = page.nextCursor;
       hasMore.value = page.hasMore;
       loaded.value = true;

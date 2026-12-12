@@ -118,6 +118,15 @@ public final class PlatformViewFactory {
           .map(item -> convert(item, parameter.getActualTypeArguments()[0]))
           .toList();
     }
+    if (type instanceof ParameterizedType map && map.getRawType() == Map.class
+        && value instanceof Map<?, ?> entries) {
+      var types = map.getActualTypeArguments();
+      entries.forEach((key, item) -> {
+        convert(key, types[0]);
+        convert(item, types[1]);
+      });
+      return entries;
+    }
     if (type instanceof Class<?> cls) {
       if (cls.isRecord() && Projected.class.isAssignableFrom(cls)) {
         if (!(value instanceof Map<?, ?>))

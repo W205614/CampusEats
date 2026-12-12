@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';
 import { api, toast, loggedIn, image, ApiError } from '../../api';
+import { useStoreReviews } from './store-reviews';
 import { useSession } from '../../stores/session';
 import {
   cents,
@@ -30,10 +31,6 @@ const session = useSession(),
   flavors = ref<Record<string, string>>({}),
   cart = ref<Cart>(),
   busy = ref(false),
-  reviews = ref<{ id: string; rating: number; content: string; reply?: string }[]>([]),
-  reviewsMore = ref(false),
-  reviewsLoading = ref(false),
-  showReviews = ref(false),
   storesMore = ref(false),
   storesLoading = ref(false),
   searchMore = ref(false),
@@ -50,22 +47,10 @@ let storeCursor: string | null = null,
   matchedCursor: string | null = null;
 let loadedCampus = '',
   appliedSearch = '';
-let reviewSequence = 0;
 let loadingCampuses = false;
 const currentSession = () => session.session?.token || '';
-function closeReviews() {
-  reviewSequence++;
-  showReviews.value = false;
-  reviewsLoading.value = false;
-}
-watch(
-  () => store.value?.id,
-  () => {
-    closeReviews();
-    reviews.value = [];
-    reviewsMore.value = false;
-  },
-);
+const { reviews, reviewsMore, reviewsLoading, showReviews, openReviews, closeReviews } =
+  useStoreReviews(store, currentSession);
 function invalidate() {
   menuSequence++;
   storeSequence++;
@@ -396,48 +381,6 @@ async function moreSearch(shops = false) {
     if (active && sequence === searchSequence && token === currentSession()) toast(e);
   } finally {
     if (active && sequence === searchSequence && token === currentSession()) loading.value = false;
-  }
-}
-async function openReviews(more = false) {
-  if (!store.value || (more && (reviewsLoading.value || !reviewsMore.value))) return;
-  const targetStore = store.value.id,
-    token = currentSession(),
-    sequence = ++reviewSequence;
-  reviewsLoading.value = true;
-  if (!more) {
-    reviews.value = [];
-    reviewsMore.value = false;
-  }
-  try {
-    const before = more ? reviews.value.at(-1)?.id : undefined;
-    const result = await api<{ records: typeof reviews.value }>(
-      '/stores/' +
-        targetStore +
-        '/reviews?limit=100' +
-        (before ? '&beforeId=' + encodeURIComponent(before) : ''),
-    );
-    if (
-      !active ||
-      sequence !== reviewSequence ||
-      store.value?.id !== targetStore ||
-      token !== currentSession()
-    )
-      return;
-    reviews.value = more
-      ? mergeRecords(reviews.value, result.records, (row) => row.id)
-      : result.records;
-    reviewsMore.value = result.records.length === 100;
-    showReviews.value = true;
-  } catch (e) {
-    if (
-      active &&
-      sequence === reviewSequence &&
-      store.value?.id === targetStore &&
-      token === currentSession()
-    )
-      toast(e);
-  } finally {
-    if (sequence === reviewSequence) reviewsLoading.value = false;
   }
 }
 async function searchPick(p: Product) {

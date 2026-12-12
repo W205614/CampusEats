@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { request } from '../platform-api';
 import { selectedStore } from '../context';
 import { useSession } from '../stores/session';
 import { notifyError } from '../api';
+import { usePagedList } from '../paged-list';
+import type { components } from '../../../contracts/openapi';
 
-interface PaymentException {
-  id: string;
-  checkoutId: string;
-  state: 'UNKNOWN' | 'REVIEW' | 'CLOSING';
-  lastError: string | null;
-  attempts: number;
-  updatedAt: string;
-  closeRequested: boolean;
-}
+type Statement = Required<components['schemas']['ChannelStatement']>;
+type Difference = Required<components['schemas']['ChannelDifference']>;
+type PaymentException = Required<components['schemas']['PaymentExceptionView']>;
 
 const updatedAtFormatter = new Intl.DateTimeFormat('zh-CN', {
   dateStyle: 'short',
@@ -23,9 +19,7 @@ const updatedAtFormatter = new Intl.DateTimeFormat('zh-CN', {
 
 const session = useSession(),
   merchant = ref({ subMchid: '', enabled: false, version: '0' }),
-  statements = ref<Record<string, unknown>[]>([]),
-  differences = ref<Record<string, unknown>[]>([]),
-  exceptions = ref<PaymentException[]>([]),
+  differenceState = ref('OPEN'),
   busy = ref(false);
 const day = ref(
     new Date(Date.now() - 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
@@ -33,34 +27,53 @@ const day = ref(
   coupon = ref(''),
   participants = ref('');
 const integrations = ref<Record<string, unknown>[]>([]);
+const statements = usePagedList<Statement>(
+  () => '/merchant/stores/' + selectedStore.value + '/channel-reconciliations/page',
+  (row) => row.id,
+);
+const differences = usePagedList<Difference>(
+  () =>
+    '/merchant/stores/' +
+    selectedStore.value +
+    '/channel-differences/page' +
+    (differenceState.value ? '?state=' + differenceState.value : ''),
+  (row) => row.id,
+);
+const exceptions = usePagedList<PaymentException>(
+  () => '/platform/payment-exceptions/page',
+  (row) => row.id,
+);
+watch(differenceState, () => void differences.load());
+
 let sequence = 0;
 async function load() {
   const current = ++sequence,
     store = selectedStore.value;
-  if (!store) return;
+  const jobs: Promise<unknown>[] = [];
+  if (store) {
+    jobs.push(
+      statements.load(),
+      differences.load(),
+      request<typeof merchant.value>('/merchant/stores/' + store + '/payment-config').then((value) => {
+        if (current === sequence) merchant.value = value;
+      }),
+    );
+  }
+  if (session.session?.role === 'PLATFORM_ADMIN') {
+    jobs.push(
+      exceptions.load(),
+      request<typeof integrations.value>('/platform/integrations').then((value) => {
+        if (current === sequence) integrations.value = value;
+      }),
+    );
+  }
   try {
-    const values = await Promise.all([
-      request<typeof merchant.value>(`/merchant/stores/${store}/payment-config`),
-      request<Record<string, unknown>[]>(`/merchant/stores/${store}/channel-reconciliations`),
-      request<Record<string, unknown>[]>(`/merchant/stores/${store}/channel-differences`),
-    ]);
-    if (current !== sequence) return;
-    [merchant.value, statements.value, differences.value] = values;
-    if (session.session?.role === 'PLATFORM_ADMIN') {
-      const [value, states] = await Promise.all([
-        request<PaymentException[]>('/platform/payment-exceptions'),
-        request<Record<string, unknown>[]>('/platform/integrations'),
-      ]);
-      if (current === sequence) {
-        exceptions.value = value;
-        integrations.value = states;
-      }
-    }
+    await Promise.all(jobs);
   } catch (e) {
     if (current === sequence) notifyError(e);
   }
 }
-watch(selectedStore, () => void load(), { immediate: true });
+onMounted(load);
 async function run(action: () => Promise<unknown>) {
   if (busy.value) return;
   busy.value = true;
@@ -73,7 +86,7 @@ async function run(action: () => Promise<unknown>) {
     busy.value = false;
   }
 }
-async function review(row: Record<string, unknown>) {
+async function review(row: Difference) {
   const reason = window.prompt('填写人工核对依据（不会自动改账）');
   if (reason?.trim())
     await run(() =>
@@ -111,7 +124,7 @@ async function review(row: Record<string, unknown>) {
           :disabled="session.session?.role !== 'PLATFORM_ADMIN'" /></el-form-item
       ><el-button
         v-if="session.session?.role === 'PLATFORM_ADMIN'"
-        :disabled="busy"
+        :disabled="busy || !selectedStore"
         @click="
           run(() => request(`/platform/stores/${selectedStore}/payment-config`, 'PUT', merchant))
         "
@@ -133,15 +146,26 @@ async function review(row: Record<string, unknown>) {
         >下载并对账</el-button
       ><el-button :disabled="busy" @click="load">刷新</el-button></el-form
     >
-    <el-table :data="statements"
+    <el-table :data="statements.records.value"
       ><el-table-column prop="businessDate" label="日期" /><el-table-column
         prop="state"
         label="结果" /><el-table-column prop="tradeCount" label="交易记录" /><el-table-column
         prop="differenceCount"
         label="差异数" /><el-table-column prop="feeCents" label="渠道手续费/分"
     /></el-table>
-    <h3>渠道差异</h3
-    ><el-table :data="differences"
+    <el-button
+      v-if="statements.hasMore.value"
+      :loading="statements.loading.value"
+      @click="statements.load(false)"
+      >加载更多账单</el-button
+    >
+    <h3>渠道差异</h3>
+    <el-radio-group v-model="differenceState" aria-label="差异处理状态" :disabled="busy">
+      <el-radio-button value="OPEN">待核对</el-radio-button>
+      <el-radio-button value="REVIEWED">已核对</el-radio-button>
+      <el-radio-button value="">全部差异</el-radio-button>
+    </el-radio-group>
+    <el-table :data="differences.records.value"
       ><el-table-column prop="reference" label="渠道单号" /><el-table-column
         prop="kind"
         label="差异类型"
@@ -153,15 +177,21 @@ async function review(row: Record<string, unknown>) {
         label="核对依据"
       /><el-table-column v-if="session.session?.role === 'PLATFORM_ADMIN'"
         ><template #default="{ row }"
-          ><el-button v-if="row.state === 'OPEN'" :disabled="busy" @click="review(row)"
+          ><el-button v-if="row.state === 'OPEN'" :disabled="busy || differences.loading.value" @click="review(row)"
             >记录核对</el-button
           ></template
         ></el-table-column
       ></el-table
     >
+    <el-button
+      v-if="differences.hasMore.value"
+      :loading="differences.loading.value"
+      @click="differences.load(false)"
+      >加载更多差异</el-button
+    >
     <template v-if="session.session?.role === 'PLATFORM_ADMIN'"
       ><h3>待核对支付</h3
-      ><el-table :data="exceptions"
+      ><el-table :data="exceptions.records.value"
         ><el-table-column prop="checkoutId" label="结算单" /><el-table-column
           prop="state"
           label="状态"
@@ -177,12 +207,18 @@ async function review(row: Record<string, unknown>) {
           ><template #default="{ row }"
             ><el-button
               v-if="row.state === 'REVIEW'"
-              :disabled="busy"
+              :disabled="busy || exceptions.loading.value"
               @click="run(() => request(`/platform/payment-exceptions/${row.id}/retry`, 'POST'))"
               >重新查单</el-button
             ></template
           ></el-table-column
         ></el-table
+      >
+      <el-button
+        v-if="exceptions.hasMore.value"
+        :loading="exceptions.loading.value"
+        @click="exceptions.load(false)"
+        >加载更多待核对支付</el-button
       >
       <h3>跨店联合优惠参与范围</h3><p>在优惠尚未领取时配置，列出的商家共同承担减免。</p
       ><el-form inline @submit.prevent
