@@ -114,7 +114,7 @@
 | 范围 | 本轮结果与证据 |
 | --- | --- |
 | 源码 CI | [master](https://github.com/W205614/CampusEats/actions/runs/42781284511)、[Tag](https://github.com/W205614/CampusEats/actions/runs/42784938669) 均成功，各为后端 360 项、浏览器 95 项，失败、错误、跳过为 0；包括真实集成和隔离协议/传输边界测试 |
-| 安全与质量 | [完整 CodeQL 分析](https://github.com/W205614/CampusEats/actions/runs/42781284651)通过，四语言分析均完成；CodeQL、Dependabot、秘密扫描当前未解决项为 0。9 条经维护者认可的原始 CodeQL 发现继续保留，见[审阅说明](../security-review.md) |
+| 安全与质量 | [完整 CodeQL 分析](https://github.com/W205614/CampusEats/actions/runs/42781284651)通过，四语言分析均完成。当次验收时 CodeQL、Dependabot、秘密扫描未解决项为 0。9 条经维护者认可的原始 CodeQL 发现继续保留，见[审阅说明](../security-review.md) |
 | 四镜像扫描 | 同次 master CI 的 Java、Web、MySQL、Redis 扫描均通过，SBOM、完整报告与清单哈希绑定；不以扫描通过保证不存在所有安全风险 |
 | 实际镜像发布 | [推广任务](https://github.com/W205614/CampusEats/actions/runs/42789942941)第二次尝试成功；第一次为 GHCR `unknown blob`，先确认目标标签均不存在再重试，没有重建镜像或新建版本 |
 | 公开获取与运行 | 两个 GHCR 应用镜像匿名摘要拉取通过，配置摘要与解压层序列匹配原 CI；隔离四服务健康，真实页面完成选餐、优惠报价、配送、分次退款、平台介入和评价，资金为模拟 |
@@ -128,7 +128,7 @@
 
 本机升级的临时恢复资料经过独立恢复；其具体保留/回收由本机清单与维护者确认管理，禁用指针和历史核验元数据不是可用恢复负载。真实微信支付/身份、腾讯云、生产多实例和小程序真机仍未在本轮验收，亦未新增生产容量认证。
 
-v1.0.4 当时的两张合成订单截图保留在[当时的 README 快照](https://github.com/W205614/CampusEats/blob/68ec2be3056abd8a5439edf5fdc71380b7bc79e7/README.md)。当前首页展示 v1.1.1 的隔离验收截图。
+v1.0.4 的两张合成订单截图见[当时的 README 快照](https://github.com/W205614/CampusEats/blob/68ec2be3056abd8a5439edf5fdc71380b7bc79e7/README.md)。v1.1.1 的报价和订单截图见 [v1.1.6 README](https://github.com/W205614/CampusEats/blob/v1.1.6/README.md#真实界面)。[项目首页](../../README.md#真实界面)展示 v1.2.0 的点餐和跨校区购物车。
 
 ## v1.0.3 发布准备修复
 

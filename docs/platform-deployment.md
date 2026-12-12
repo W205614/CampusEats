@@ -47,9 +47,13 @@ Release 提供两个应用镜像的摘要、运行时对应源码、发布清单
 
 ## 已采用 CI 制品的日常环境
 
-CI 在同一镜像上完成浏览器回归、独立恢复和安全扫描，成功的 master push 生成 `release-<完整提交SHA>` 制品。下载时指定成功 run、来源 SHA 和 CI 日志中的 `RELEASE_MANIFEST_SHA256`，不选择名称相似的包、不沿用失败 attempt。下面是参数模板，执行前替换所有尖括号内容；制品仅保留 7 天，先确认实际可获取，不能沿用过期记录。
+CI 在同一镜像上完成浏览器回归、独立恢复和安全扫描。主线推送触发的验证成功后，[工作流](../.github/workflows/verify.yml)将四服务部署包 `release-<完整提交SHA>` 保留 7 天。下载时指定成功的运行编号、来源 SHA 和 CI 日志中的 `RELEASE_MANIFEST_SHA256`，不选择名称相似的包或失败批次。
 
-`release.ps1` 的应用发布阶段要求现有 MySQL/Redis 内容身份已匹配该制品。依赖镜像变化时，先按本节后续的原数据指纹、独立恢复和依赖替换流程处理；不能用 `-Initialize` 绕过已有数据库的升级要求。
+到期后无法再从该次 Actions 运行下载完整部署包。已有容器用 `docker compose start --wait --wait-timeout 300` 启动，无需重新下载。GHCR 公开镜像和 Release 附件独立分发。新环境可按[项目首页](../README.md#启动)部署同版应用。升级脚本仍需完整的四服务制品。
+
+`release.ps1` 的应用发布阶段要求现有 MySQL/Redis 内容身份已匹配该制品。依赖镜像变化时，先按本节后续的原数据指纹、独立恢复和依赖替换流程处理。不能用 `-Initialize` 绕过已有数据库的升级要求。
+
+以下为下载和升级参数模板。执行前确认对应制品仍可获取，并替换所有尖括号内容。
 
 ```powershell
 pwsh -NoProfile -File ./scripts/download-release.ps1 -RunId '<成功run>' -SourceSha '<完整SHA>' -ManifestSha256 '<清单摘要>' -Destination '.local/releases/download-<SHA>'

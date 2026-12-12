@@ -105,7 +105,9 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 | `ghcr.io/w205614/campuseats-server:v1.2.0` | `linux/amd64`，Java 服务 |
 | `ghcr.io/w205614/campuseats-web:v1.2.0` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
 
-公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。Release 提供运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。[镜像摘要和下载附件](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)
+公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。
+
+[正式版下载页](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)提供镜像摘要、运行时对应源码、发布清单、验收回执和 SHA-256 校验文件。GitHub Actions 的 7 天保留期仅适用于临时制品。到期后仍可拉取 GHCR 公开镜像、下载 Release 附件和启动本机已有容器。
 
 ### 从源码构建 Docker 镜像
 
