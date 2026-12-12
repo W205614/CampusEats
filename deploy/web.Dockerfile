@@ -17,7 +17,7 @@ COPY scripts/vite-demo-image.mts scripts/vite-demo-image.mts
 RUN cd frontend/admin && npm run test:toolchain && npm run build
 RUN cd frontend/client && npm run test:toolchain && npm run typecheck && npm run build:h5 && npm run build:mp-weixin
 
-FROM nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS runtime
+FROM nginx:1.30.9-alpine3.24-slim@sha256:42e4bf30f03dc544d9e7d5e3c09bb8eb7dea1e72f6892c9f828474c8d8e2ec84 AS runtime
 ARG RUNTIME_REFRESH=initial
 # Alpine also publishes an nginx package with the same version and a different directory layout.
 RUN test -n "$RUNTIME_REFRESH" && for attempt in 1 2 3; do \
