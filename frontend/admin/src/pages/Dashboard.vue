@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { request } from '../platform-api';
 import { notifyError } from '../api';
 import { useSession } from '../stores/session';
 import { selectedStore } from '../context';
 import { useStorePages } from '../store-pages';
-import type { Campus, Store } from '../../../contracts/platform';
+import type { Campus, CursorPage, Store } from '../../../contracts/platform';
 const emit = defineEmits(['stores-changed']),
   session = useSession(),
   campuses = ref<Campus[]>([]),
@@ -17,6 +17,43 @@ const emit = defineEmits(['stores-changed']),
 const { stores, storeHasMore, storeLoading, loadStores } = useStorePages();
 const storeQuery = ref(''),
   storeCampus = ref('');
+const unread = ref<string>(),
+  exceptions = ref<string>(),
+  pending = ref<string>(),
+  refreshing = ref(false);
+let active = true;
+onBeforeUnmount(() => {
+  active = false;
+});
+async function refreshTasks() {
+  if (!selectedStore.value || refreshing.value) return;
+  refreshing.value = true;
+  const store = selectedStore.value,
+    token = session.session?.token,
+    base = '/merchant/stores/' + store;
+  const [messages, issues, claims] = await Promise.allSettled([
+    request<{ count: string }>('/me/messages/unread'),
+    request<CursorPage<unknown>>(base + '/order-exceptions/page?state=OPEN&limit=10'),
+    request<unknown[]>(
+      (platform.value ? '/platform' : base) + '/aftersales?state=PENDING&limit=11',
+    ),
+  ]);
+  if (!active || token !== session.session?.token || store !== selectedStore.value) return;
+  unread.value = messages.status === 'fulfilled' ? messages.value.count : undefined;
+  exceptions.value =
+    issues.status === 'fulfilled'
+      ? issues.value.hasMore
+        ? '10+'
+        : String(issues.value.records.length)
+      : undefined;
+  pending.value =
+    claims.status === 'fulfilled'
+      ? claims.value.length > 10
+        ? '10+'
+        : String(claims.value.length)
+      : undefined;
+  refreshing.value = false;
+}
 async function searchStores() {
   const params = new URLSearchParams();
   if (storeQuery.value.trim()) params.set('query', storeQuery.value.trim());
@@ -119,27 +156,68 @@ async function save() {
     busy.value = false;
   }
 }
-onMounted(load);
+onMounted(() => {
+  void load();
+  void refreshTasks();
+});
 </script>
 <template>
   <section class="page-head">
     <div>
-      <p class="eyebrow">CAMPUS NETWORK</p>
+      <p class="eyebrow">{{ platform ? '平台管理' : '门店工作台' }}</p>
       <h1>校区与店铺</h1>
       <p class="muted">每家店独立经营，校区内共享配送。停用后仍可处理历史订单。</p>
     </div>
     <el-button v-if="platform" type="primary" @click="edit()">新增店铺</el-button>
   </section>
+  <section v-if="selectedStore" class="task-panel" aria-label="工作待办" :aria-busy="refreshing">
+    <div class="section-title">
+      <h2>工作待办</h2>
+      <el-button text :loading="refreshing" @click="refreshTasks">刷新待办</el-button>
+    </div>
+    <div class="task-links">
+      <router-link to="/service-operations">
+        <span>当前店铺 · 待处理异常</span>
+        <strong>{{ exceptions ?? (refreshing ? '读取中…' : '读取失败') }}</strong>
+      </router-link>
+      <router-link to="/operations/aftersales?state=PENDING">
+        <span>{{ platform ? '全平台' : '当前店铺' }} · 待处理售后</span>
+        <strong>{{ pending ?? (refreshing ? '读取中…' : '读取失败') }}</strong>
+      </router-link>
+      <router-link to="/messages">
+        <span>我的未读消息</span>
+        <strong>{{ unread ?? (refreshing ? '读取中…' : '读取失败') }}</strong>
+      </router-link>
+    </div>
+    <nav class="shortcuts" aria-label="快捷操作">
+      <router-link to="/orders">查看店铺订单</router-link>
+      <router-link to="/operations/reviews">回复评价</router-link>
+      <template v-if="session.session?.role !== 'OPERATOR'">
+        <router-link to="/catalog">调整供餐配额</router-link>
+        <router-link to="/reports">查看经营数据</router-link>
+      </template>
+      <router-link v-if="platform" to="/operations/staff">管理员工权限</router-link>
+    </nav>
+  </section>
+  <p v-else class="status-note" role="status">
+    {{
+      platform
+        ? '还没有授权店铺，请先创建校区，再新增店铺。'
+        : '当前账户没有可用店铺，请联系平台管理员核对店铺授权。'
+    }}
+  </p>
   <section v-if="platform" class="panel">
     <h2>校区管理</h2>
     <div class="toolbar">
       <el-input v-model="campusName" placeholder="新增校区名称" style="width: 240px" />
       <el-button @click="addCampus" :disabled="!campusName.trim()">新增校区</el-button>
     </div>
-    <div class="toolbar" v-for="c in campuses" :key="c.id">
-      <strong>{{ c.name }}</strong>
-      <el-tag>{{ c.enabled ? '启用' : '停用' }}</el-tag>
-      <el-button text @click="toggle(c)">{{ c.enabled ? '停用' : '启用' }}</el-button>
+    <div class="campuses">
+      <div class="campus-row" v-for="c in campuses" :key="c.id">
+        <strong>{{ c.name }}</strong>
+        <el-tag :type="c.enabled ? 'success' : 'info'">{{ c.enabled ? '启用' : '停用' }}</el-tag>
+        <el-button text @click="toggle(c)">{{ c.enabled ? '停用' : '启用' }}</el-button>
+      </div>
     </div>
   </section>
   <section class="panel">
@@ -158,9 +236,9 @@ onMounted(load);
       </el-form-item>
     </el-form>
     <el-table :data="stores">
-      <el-table-column prop="campusName" label="校区" />
-      <el-table-column prop="name" label="店铺" />
-      <el-table-column label="营业">
+      <el-table-column prop="campusName" label="校区" min-width="105" />
+      <el-table-column prop="name" label="店铺" min-width="125" />
+      <el-table-column label="营业" min-width="165">
         <template #default="{ row }"
           >{{ row.open ? '接单开关已开' : '暂停接单' }} ·
           {{ row.enabled ? '启用' : '停用' }}</template
@@ -168,7 +246,8 @@ onMounted(load);
       </el-table-column>
       <el-table-column label="操作" width="210">
         <template #default="{ row }">
-          <el-button text @click="enterStore(row)">进入店铺</el-button>
+          <el-tag v-if="selectedStore === row.id" type="success">当前店铺</el-tag>
+          <el-button v-else text @click="enterStore(row)">进入店铺</el-button>
           <el-button v-if="session.session?.role !== 'OPERATOR'" text @click="edit(row)"
             >营业配置</el-button
           >
@@ -199,7 +278,11 @@ onMounted(load);
         <el-input v-model="hours" placeholder="08:00-12:00,17:00-22:00" />
       </el-form-item>
       <el-form-item label="取餐点">
-        <el-input v-model="form.pickupPoint" maxlength="160" placeholder="如东区二食堂 2 楼 6 号窗口" />
+        <el-input
+          v-model="form.pickupPoint"
+          maxlength="160"
+          placeholder="如东区二食堂 2 楼 6 号窗口"
+        />
       </el-form-item>
       <el-form-item label="每单配送费（元）">
         <el-input-number v-model="form.deliveryFeeCents" :min="0" :max="100" :precision="2" />

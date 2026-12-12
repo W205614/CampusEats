@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onUnmounted } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { api, toast } from '../../api';
 import { useSession } from '../../stores/session';
@@ -32,7 +32,17 @@ const identity = ref({
 const phone = ref(''),
   phoneCode = ref(''),
   consent = ref(false),
-  retryAt = ref(0);
+  secondsLeft = ref(0);
+let countdown: ReturnType<typeof setInterval> | undefined;
+function startCountdown() {
+  const retryAt = Date.now() + 60000;
+  secondsLeft.value = 60;
+  countdown = setInterval(() => {
+    secondsLeft.value = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+    if (!secondsLeft.value) clearInterval(countdown);
+  }, 1000);
+}
+onUnmounted(() => clearInterval(countdown));
 function openPolicy() {
   uni.navigateTo({ url: '/pages/privacy/index' });
 }
@@ -45,7 +55,9 @@ async function load() {
     const result = await api<typeof capabilities.value>('/auth/capabilities');
     if (current !== loadSequence) return;
     capabilities.value = result;
-    identity.value = await api<typeof identity.value>('/auth/identity-capabilities');
+    const methods = await api<typeof identity.value>('/auth/identity-capabilities');
+    if (current !== loadSequence) return;
+    identity.value = methods;
     capabilitiesLoaded.value = true;
     if (token && store.session?.token === token) {
       const profile = await api<{ localAccount: boolean; username: string | null }>(
@@ -87,11 +99,11 @@ async function localLogin() {
   }
 }
 async function sendPhoneCode() {
-  if (busy.value || Date.now() < retryAt.value) return;
+  if (busy.value || secondsLeft.value) return;
   busy.value = true;
   try {
     await api('/auth/otp/send', 'POST', { phone: phone.value, purpose: 'LOGIN' });
-    retryAt.value = Date.now() + 60000;
+    startCountdown();
     uni.showToast({ title: '验证码已申请，请查看短信', icon: 'none' });
   } catch (e) {
     toast(e);
@@ -206,9 +218,12 @@ async function logout() {
   busy.value = true;
   try {
     await api('/auth/logout', 'POST');
-  } catch {}
+  } catch {
+    uni.showToast({ title: '已退出本机，服务端会话注销结果未确认。', icon: 'none' });
+  }
   store.set(null);
-  localAccount.value = changing.value = false;
+  localAccount.value = changing.value = consent.value = false;
+  phone.value = phoneCode.value = username.value = '';
   oldPassword.value = newPassword.value = repeatPassword.value = password.value = '';
   uni.removeStorageSync('campus-pending-submit');
   busy.value = false;
@@ -219,9 +234,18 @@ async function logout() {
     <view class="entry-brand">CampusEats</view>
     <view class="entry-sheet">
       <view class="entry-intro">
-        <view class="entry-title">校园里的每一餐，<br />从这里开始。</view>
-        <view class="entry-description">登录后选择校区和店铺，查看点餐与履约进度。</view>
-        <view class="entry-footnote">校区选店 · 配送或自取 · 跨店合单</view>
+        <view class="entry-title">{{ store.session ? '账户与登录' : '登录校园点餐' }}</view>
+        <view class="entry-description">{{
+          store.session
+            ? '在这里管理登录状态，或切换到其他可用账号。'
+            : '选择校区和店铺，跨店合单后可分别选择配送或自取。'
+        }}</view>
+        <view
+          v-if="capabilitiesLoaded && capabilities.paymentMode === 'MOCK'"
+          class="entry-footnote"
+        >
+          演示环境 · 支付与退款均为模拟，无真实资金交易。
+        </view>
       </view>
       <view class="entry-content">
         <view v-if="store.session" class="entry-current row">
@@ -307,8 +331,11 @@ async function logout() {
             placeholder="短信验证码"
             aria-label="短信验证码"
           />
-          <button class="secondary entry-action" :disabled="busy" @click="sendPhoneCode"
-            >获取验证码（间隔60秒）</button
+          <button
+            class="secondary entry-action"
+            :disabled="busy || !!secondsLeft"
+            @click="sendPhoneCode"
+            >{{ secondsLeft ? secondsLeft + ' 秒后重新获取' : '获取验证码（间隔60秒）' }}</button
           >
           <button class="primary entry-action" :disabled="busy" @click="phoneLogin"
             >登录 / 首次使用自动建号</button
@@ -316,13 +343,14 @@ async function logout() {
         </view>
         <view
           v-if="!store.session && (identity.phoneLoginEnabled || capabilities.wechatLoginEnabled)"
-          class="row"
-          ><checkbox :checked="consent" @click="consent = !consent" /><text>我已阅读并同意</text
+          class="row entry-consent"
+          ><checkbox :checked="consent" color="#176346" @click="consent = !consent" /><text
+            >我已阅读并同意</text
           ><text class="tap" @click="openPolicy">隐私政策与用户协议</text></view
         >
         <view v-if="capabilities.localLoginEnabled && !store.session" class="entry-local-form">
           <view class="section-title">独立账号登录</view>
-          <view class="entry-description">账号由平台创建；忘记密码请联系平台重置。</view>
+          <view class="entry-description">使用平台开通的账号。忘记密码时，请联系平台重置。</view>
           <input v-model="username" maxlength="32" placeholder="独立账号" aria-label="独立账号" />
           <input
             v-model="password"
@@ -352,8 +380,8 @@ async function logout() {
         <view v-if="!capabilitiesLoaded && !capabilitiesError" class="entry-description"
           >正在读取登录方式…</view
         >
-        <view v-if="!capabilitiesLoaded && capabilitiesError" class="entry-description"
-          >登录方式读取失败，请重试。<text class="tap" @click="load">重新读取登录方式</text>
+        <view v-if="capabilitiesError" class="entry-description"
+          >登录信息未能完整加载。<text class="tap" @click="load">重新读取登录方式</text>
         </view>
         <view v-if="capabilities.demoLoginEnabled" class="entry-demo">
           <view class="section-title" style="margin-top: 0">演示登录</view>
@@ -386,9 +414,6 @@ async function logout() {
             <!-- #endif -->
           </view>
         </view>
-        <view v-if="capabilities.paymentMode === 'MOCK'" class="entry-simulation"
-          >支付与退款均为模拟，无真实资金交易。演示登录仅在演示环境启用。</view
-        >
         <view v-if="capabilities.wechatLoginEnabled" class="entry-wechat">
           <view class="section-title">微信登录</view>
           <!-- #ifdef H5 -->
@@ -413,12 +438,15 @@ async function logout() {
           <button class="secondary" :disabled="busy" @click="wechat">使用微信登录</button>
           <!-- #endif -->
         </view>
-        <view v-else-if="capabilitiesLoaded" class="entry-wechat">
-          <view class="section-title">微信登录</view>
+        <view v-else-if="capabilitiesLoaded" class="entry-wechat entry-unavailable">
           <view class="entry-description">{{
             capabilities.demoLoginEnabled
               ? '当前未配置微信登录，请使用独立测试账号或演示账号。'
-              : '当前未配置微信登录，请使用独立测试账号。'
+              : identity.phoneLoginEnabled
+                ? '当前未配置微信登录，请使用手机验证码。'
+                : capabilities.localLoginEnabled
+                  ? '当前未配置微信登录，请使用独立测试账号。'
+                  : '暂无可用登录方式，请联系运营方。'
           }}</view>
         </view>
       </view>
@@ -438,7 +466,7 @@ async function logout() {
 </template>
 <style scoped>
 .entry-screen {
-  max-width: 1080px;
+  max-width: 1024px;
   padding: 28px 24px 48px;
 }
 .entry-brand {
@@ -450,13 +478,15 @@ async function logout() {
 }
 .entry-sheet {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  border-radius: 20px;
+  overflow: hidden;
   background: #fff;
 }
 .entry-intro {
   background: #173f35;
   color: #fff;
-  padding: 48px 36px;
+  padding: 40px 32px;
   display: flex;
   flex-direction: column;
 }
@@ -477,20 +507,39 @@ async function logout() {
 }
 .entry-footnote {
   margin-top: auto;
-  padding-top: 72px;
+  padding-top: 36px;
+  line-height: 1.65;
   font-size: 14px;
   color: #dce8df;
 }
 .entry-content {
-  padding: 36px;
+  padding: 32px;
 }
 .entry-content .section-title {
+  margin: 0;
   font-size: 20px;
+}
+.entry-consent {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.entry-consent .tap {
+  font-size: 14px;
+}
+.entry-demo {
+  border-top: 1px solid #e2eae4;
+  padding-top: 22px;
+}
+.entry-demo .entry-description {
+  margin-top: 8px;
 }
 .entry-accounts {
   display: grid;
   gap: 12px;
-  margin: 24px 0 20px;
+  margin: 14px 0;
 }
 .entry-accounts button,
 .entry-wechat button {
@@ -499,14 +548,12 @@ async function logout() {
   line-height: 46px;
   font-size: 15px;
 }
-.entry-simulation {
-  margin-top: 20px;
-  color: #53615a;
+.entry-unavailable .entry-description {
+  color: #58675f;
   font-size: 13px;
-  line-height: 1.7;
 }
 .entry-wechat {
-  margin-top: 30px;
+  margin-top: 16px;
 }
 .entry-local-form {
   display: grid;
@@ -514,7 +561,10 @@ async function logout() {
   margin-bottom: 28px;
 }
 .entry-local-form input {
-  background: #f2f4f0;
+  background: #f4f7f4;
+  border: 1px solid #dbe6dd;
+  border-radius: 10px;
+  font-size: 16px;
   padding: 14px;
   height: 52px;
   min-height: 52px;
@@ -542,7 +592,7 @@ async function logout() {
   min-height: 46px;
   padding: 0 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 10px;
   font: inherit;
   font-size: 15px;
   line-height: 46px;
@@ -581,7 +631,7 @@ async function logout() {
   text-decoration: none;
   padding: 12px 0;
 }
-@media (max-width: 650px) {
+@media (max-width: 720px) {
   .entry-screen {
     padding: 20px 20px 32px;
   }
@@ -593,17 +643,18 @@ async function logout() {
     grid-template-columns: 1fr;
   }
   .entry-intro {
-    padding: 24px;
+    padding: 20px;
   }
   .entry-title {
     margin: 0 0 12px;
     font-size: 28px;
   }
   .entry-footnote {
-    padding-top: 20px;
+    padding-top: 12px;
+    font-size: 13px;
   }
   .entry-content {
-    padding: 24px;
+    padding: 20px;
   }
   .entry-workbench {
     flex-direction: column;

@@ -7,7 +7,9 @@ import { notifyError } from '../api';
 import { selectedStore } from '../context';
 import { useSession } from '../stores/session';
 import { readPages } from '../../../contracts/paging';
-import { orderStatus, states, cents, type Order } from '../../../contracts/platform';
+import type { components } from '../../../contracts/openapi';
+import { orderStatus, states, cents, type Order as BaseOrder } from '../../../contracts/platform';
+type Order = BaseOrder & Pick<components['schemas']['MerchantOrderResponse'], 'deliveryOverdue'>;
 const session = useSession(),
   route = useRoute(),
   availabilityDialog = ref(false),
@@ -34,6 +36,32 @@ const session = useSession(),
   timer = ref<ReturnType<typeof setInterval>>(),
   loading = ref(false),
   hasMore = ref(false);
+const orderFilter = ref('all'),
+  numberQuery = ref('');
+const visibleOrders = computed(() =>
+  orders.value.filter((order) => {
+    if (!order.number.includes(numberQuery.value.trim())) return false;
+    if (orderFilter.value === 'active') return order.status >= 2 && order.status <= 4;
+    return orderFilter.value === 'all' || order.status === Number(orderFilter.value);
+  }),
+);
+function nextStep(order: Order) {
+  if (order.status === 1) return '等待用户支付';
+  if (order.status === 2) return '确认接单';
+  if (order.status === 4) return courier.value ? '送达后确认' : '等待送达';
+  if (order.status !== 3) return '履约结束';
+  if (courier.value) return '到店确认取餐';
+  if (!order.ready) return '完成备餐';
+  if (order.fulfillment === 'PICKUP') return '核对自取码';
+  if (order.courierId) return '等待配送员取餐';
+  return order.delivery?.state === 'OPEN' ? '等待抢单或指派' : '发布任务或指派';
+}
+watch(
+  () => selected.value?.id,
+  () => {
+    reason.value = code.value = courierId.value = '';
+  },
+);
 let loadedPages = 1,
   sequence = 0,
   readSequence = 0,
@@ -297,8 +325,11 @@ onUnmounted(() => {
     <el-button :loading="loading" @click="refresh">刷新</el-button>
   </section>
   <section v-if="courier" class="panel">
-    <h2>校区抢单池</h2>
-    <el-button @click="openAvailability">接单设置</el-button>
+    <div class="section-title">
+      <h2>校区抢单池</h2>
+      <el-button @click="openAvailability">接单设置</el-button>
+    </div>
+    <p v-if="!acceptingTasks" class="status-note">已暂停接收新任务，已接订单仍可继续配送。</p>
     <el-table :data="pool">
       <el-table-column prop="storeName" label="取餐店铺" />
       <el-table-column prop="buildingName" label="送达楼栋" />
@@ -315,16 +346,52 @@ onUnmounted(() => {
     </el-table>
   </section>
   <section class="panel">
-    <el-table :data="orders" @row-click="selected = $event">
+    <div class="section-title">
+      <h2>{{ courier ? '我的配送单' : '订单列表' }}</h2>
+      <span class="muted" role="status"
+        >已加载 {{ orders.length }} 单，匹配 {{ visibleOrders.length }} 单</span
+      >
+    </div>
+    <div class="toolbar order-search">
+      <el-input
+        v-model="numberQuery"
+        clearable
+        aria-label="已加载订单号"
+        placeholder="在已加载订单中搜索订单号"
+      />
+      <el-select v-model="orderFilter" aria-label="订单状态筛选">
+        <el-option label="全部状态" value="all" />
+        <el-option label="履约中" value="active" />
+        <el-option v-if="!courier" label="待接单" value="2" />
+        <el-option :label="courier ? '待取餐' : '备餐及取餐'" value="3" />
+        <el-option label="配送中" value="4" />
+        <el-option label="已完成" value="5" />
+        <el-option label="已取消" value="6" />
+      </el-select>
+    </div>
+    <el-table
+      :data="visibleOrders"
+      class="order-table"
+      :empty-text="loading ? '读取中…' : '暂无匹配订单'"
+      @row-click="selected = $event"
+    >
       <el-table-column prop="number" label="订单" min-width="170" />
       <el-table-column prop="storeName" label="店铺" />
-      <el-table-column label="状态">
+      <el-table-column label="状态" min-width="140">
         <template #default="{ row }"
           >{{ orderStatus[row.status]
           }}{{ row.ready && row.status === 3 ? ' · 已备餐' : '' }}</template
         >
       </el-table-column>
-      <el-table-column label="履约">
+      <el-table-column label="下一步" min-width="155">
+        <template #default="{ row }">
+          <span :class="{ actionable: row.status >= 2 && row.status <= 4 }">{{
+            nextStep(row)
+          }}</span>
+          <el-tag v-if="row.status === 4 && row.deliveryOverdue" type="danger">配送超时</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="履约" min-width="95">
         <template #default="{ row }">{{
           row.fulfillment === 'PICKUP' ? '到店自取' : '校区配送'
         }}</template>
@@ -333,9 +400,9 @@ onUnmounted(() => {
       <el-table-column v-if="!courier" label="退款">
         <template #default="{ row }">¥{{ cents(row.refundedCents) }}</template>
       </el-table-column>
-      <el-table-column label="操作">
+      <el-table-column label="操作" min-width="105">
         <template #default="{ row }">
-          <el-button text @click.stop="selected = row">处理订单</el-button>
+          <el-button text type="primary" @click.stop="selected = row">处理订单</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -353,7 +420,15 @@ onUnmounted(() => {
         {{ orderStatus[selected.status] }} ·
         {{ selected.fulfillment === 'PICKUP' ? '自取' : '配送' }}
       </p>
-      <p>{{ selected.consignee }} {{ selected.phone }} {{ selected.address }}</p>
+      <p v-if="selected.status < 5" class="status-note">
+        下一步 · {{ nextStep(selected) }}
+        <strong v-if="selected.status === 4 && selected.deliveryOverdue" class="warning"
+          >配送超时</strong
+        >
+      </p>
+      <p v-if="selected.consignee || selected.phone || selected.address">
+        {{ selected.consignee }} {{ selected.phone }} {{ selected.address }}
+      </p>
       <el-alert
         v-if="needsRefresh"
         type="warning"
@@ -443,10 +518,14 @@ onUnmounted(() => {
       >
         <h3>自取核销</h3>
         <div class="toolbar">
-          <el-input v-model="code" maxlength="8" placeholder="输入用户出示的8位核销码" />
-          <el-button
-            :disabled="!code || busy || needsRefresh"
-            @click="action(selected, 'verify')"
+          <el-input
+            v-model="code"
+            inputmode="numeric"
+            aria-label="自取核销码"
+            maxlength="8"
+            placeholder="输入用户出示的8位核销码"
+          />
+          <el-button :disabled="!code || busy || needsRefresh" @click="action(selected, 'verify')"
             >核销</el-button
           >
           <el-button
@@ -499,7 +578,7 @@ onUnmounted(() => {
           >异常取消并退款</el-button
         >
       </div>
-      <h3 v-if="!courier">退款进度</h3>
+      <h3 v-if="!courier && selected.refunds?.length">退款进度</h3>
       <p v-for="r in !courier ? selected.refunds : []" :key="r.id">
         ¥{{ cents(r.amountCents) }} · {{ states[r.state] || r.state }}
       </p>

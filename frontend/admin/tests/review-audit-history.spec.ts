@@ -38,7 +38,9 @@ async function fixture(page: Page, user = false) {
       ? [{ id: '1', name: '查询校区', enabled: true }]
       : url.pathname.endsWith('/stores/page')
         ? { records: stores, nextCursor: null, hasMore: false }
-        : [];
+        : url.pathname.endsWith('/cart')
+          ? { storeId: '1', cartVersion: '0', items: [] }
+          : [];
     return route.fulfill({ json: { code: 'OK', data } });
   });
 }

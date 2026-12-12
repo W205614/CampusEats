@@ -402,7 +402,7 @@ test('campus search finds a matching store even before it has any products', asy
   });
   await page.goto('/app/');
   // Uni-app renders placeholder text beside the native input in H5.
-  await page.getByRole('textbox').fill(name);
+  await page.getByRole('searchbox').fill(name);
   await page.getByText('搜本校区', { exact: true }).click();
   const store = page
     .locator('uni-view.card')

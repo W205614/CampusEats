@@ -5,12 +5,19 @@ import { api, toast, loggedIn } from '../../api';
 import { useSession } from '../../stores/session';
 import { usePagedList } from '../../paged-list';
 import type { components } from '../../../../contracts/openapi';
-type Message = Required<Pick<components['schemas']['Message'], 'id' | 'orderId' | 'eventType' | 'summary' | 'createdAt'>> &
+type Message = Required<
+  Pick<components['schemas']['Message'], 'id' | 'orderId' | 'eventType' | 'summary' | 'createdAt'>
+> &
   Pick<components['schemas']['Message'], 'readAt' | 'refundId'>;
 function target(row: Message) {
   if (row.eventType === 'ORDER_REFUNDED') return 'refund';
   if (row.eventType === 'ORDER_READY') return 'pickup';
   return 'order';
+}
+function eventLabel(row: Message) {
+  if (row.eventType === 'ORDER_REFUNDED') return '退款进度';
+  if (row.eventType === 'ORDER_READY') return '备餐通知';
+  return '订单动态';
 }
 const session = useSession(),
   unreadOnly = ref(false),
@@ -47,20 +54,26 @@ function toggleUnread(event: unknown) {
   unreadOnly.value = (event as { detail?: { value?: boolean } }).detail?.value === true;
 }
 async function mark(row: Message, open = false) {
-  if (busy.value || !active) return;
+  if (busy.value || !active || loading.value) return;
   busy.value = true;
   const token = session.session?.token;
   try {
     if (!row.readAt) await api('/messages/' + row.id + '/read', 'POST');
     if (!active || token !== session.session?.token) return;
     row.readAt = row.readAt || new Date().toISOString();
-    await count();
-    if (open && active && token === session.session?.token) {
+    if (open) {
       uni.navigateTo({
-        url: '/pages/order-detail/index?id=' + encodeURIComponent(row.orderId) +
-          '&target=' + target(row) + (row.refundId ? '&refundId=' + encodeURIComponent(row.refundId) : ''),
+        url:
+          '/pages/order-detail/index?id=' +
+          encodeURIComponent(row.orderId) +
+          '&target=' +
+          target(row) +
+          (row.refundId ? '&refundId=' + encodeURIComponent(row.refundId) : ''),
       });
-    } else if (unreadOnly.value) await list.load();
+    } else {
+      await count();
+      if (active && token === session.session?.token && unreadOnly.value) await list.load();
+    }
   } catch (e) {
     if (active && token === session.session?.token) toast(e);
   } finally {
@@ -78,6 +91,7 @@ watch(
     busy.value = false;
     if (active && session.session) void refresh();
   },
+  { flush: 'sync' },
 );
 onShow(() => {
   active = true;
@@ -107,13 +121,22 @@ onUnload(hide);
     </view>
     <view class="row message-filter">
       <text>只看未读</text>
-      <switch :checked="unreadOnly" @change="toggleUnread" />
+      <switch :checked="unreadOnly" :disabled="busy" color="#176346" @change="toggleUnread" />
     </view>
-    <view class="notice">离线消息可在回来后补读。这里只显示当前账号有权查看的订单消息。</view>
-    <view v-for="row in rows" :key="row.id" class="card message-card">
+    <view v-if="!session.session" class="notice">请登录后查看消息。</view>
+    <view v-else-if="!list.loaded.value" class="muted">
+      {{ loading ? '正在读取消息…' : '消息未能加载，请点击「刷新消息」重试。' }}
+    </view>
+    <view
+      v-for="row in rows"
+      :key="row.id"
+      class="card message-card"
+      :class="{ fresh: !row.readAt }"
+    >
       <view class="row">
         <text :class="row.readAt ? 'muted' : 'unread'">{{ row.readAt ? '已读' : '未读' }}</text>
-        <text class="muted">{{ row.createdAt }}</text>
+        <text class="event">{{ eventLabel(row) }}</text>
+        <text class="muted">{{ row.createdAt.slice(0, 16).replace('T', ' ') }}</text>
       </view>
       <view class="message-summary">{{ row.summary }}</view>
       <view class="muted">订单 ID：{{ row.orderId }}</view>
@@ -125,9 +148,9 @@ onUnload(hide);
           @click="mark(row)"
           >标记已读</button
         >
-        <button class="primary small-button" :disabled="busy" @click="mark(row, true)"
-          >{{ target(row) === 'refund' ? '查看退款' : '查看订单' }}</button
-        >
+        <button class="primary small-button" :disabled="busy || loading" @click="mark(row, true)">{{
+          target(row) === 'refund' ? '查看退款' : '查看订单'
+        }}</button>
       </view>
     </view>
     <button
@@ -138,7 +161,13 @@ onUnload(hide);
       @click="list.load(false)"
       >加载更多消息</button
     >
-    <view v-if="!loading && !rows.length" class="muted empty">当前筛选下暂无消息。</view>
+    <view v-if="list.loaded.value && !loading && !rows.length" class="muted empty">
+      {{
+        unreadOnly
+          ? '没有未读消息。关闭筛选可查看已读消息。'
+          : '暂无订单消息，订单进度和退款通知会显示在这里。'
+      }}
+    </view>
   </view>
 </template>
 <style scoped>
@@ -147,6 +176,17 @@ onUnload(hide);
 }
 .message-card {
   margin-top: 24rpx;
+  overflow-wrap: anywhere;
+}
+.message-card.fresh {
+  border-left: 6rpx solid #257454;
+}
+.event {
+  margin-right: auto;
+  font-size: 24rpx;
+}
+.message-card .row {
+  flex-wrap: wrap;
 }
 .message-summary {
   font-size: 30rpx;

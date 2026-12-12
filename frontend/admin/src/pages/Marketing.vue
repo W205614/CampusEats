@@ -227,7 +227,13 @@ onUnmounted(() => {
   <section class="panel">
     <div class="toolbar">
       <h2>优惠券</h2>
-      <el-select v-if="platform" v-model="level" @change="couponPage.load()" style="width: 160px">
+      <el-select
+        v-if="platform"
+        aria-label="优惠券归属"
+        v-model="level"
+        @change="couponPage.load()"
+        style="width: 160px"
+      >
         <el-option value="STORE" label="当前店铺券" />
         <el-option value="PLATFORM" label="平台券" />
       </el-select>
@@ -256,10 +262,18 @@ onUnmounted(() => {
           }}</template
         >
       </el-table-column>
-      <el-table-column label="领取">
-        <template #default="{ row }">{{ row.claimed }} / {{ row.total }}</template>
+      <el-table-column label="已领 / 总量" min-width="128">
+        <template #default="{ row }">
+          {{ row.claimed }} / {{ row.total }}
+          <progress
+            class="coupon-usage"
+            aria-label="领取进度"
+            :max="row.total"
+            :value="row.claimed"
+          />
+        </template>
       </el-table-column>
-      <el-table-column label="操作">
+      <el-table-column label="操作" min-width="202">
         <template #default="{ row }">
           <el-button v-if="!row.claimed" text @click="editCoupon(row)">编辑规则</el-button>
           <el-button text :disabled="!row.enabled" @click="stop(row)">{{
@@ -300,8 +314,15 @@ onUnmounted(() => {
       <el-table-column label="活动价">
         <template #default="{ row }">¥{{ cents(row.priceCents) }}</template>
       </el-table-column>
-      <el-table-column prop="startsAt" label="开始" />
-      <el-table-column prop="endsAt" label="结束" />
+      <el-table-column label="活动状态">
+        <template #default="{ row }"
+          ><el-tag :type="row.enabled ? 'success' : 'info'">{{
+            row.enabled ? '启用' : '停用'
+          }}</el-tag></template
+        >
+      </el-table-column>
+      <el-table-column prop="startsAt" label="开始" min-width="155" />
+      <el-table-column prop="endsAt" label="结束" min-width="155" />
       <el-table-column label="操作">
         <template #default="{ row }">
           <el-button text @click="editPromotion(row)">编辑 / 停用</el-button>

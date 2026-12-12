@@ -489,6 +489,9 @@ async function hide(r: Review) {
 }
 onMounted(async () => {
   mounted = true;
+  if (kind === 'aftersales' && route.query.state === 'PENDING') {
+    filters.value.state = applied.value.state = 'PENDING';
+  }
   if (platform.value) {
     try {
       const [campusRows] = await Promise.all([
@@ -517,7 +520,13 @@ onUnmounted(() => {
   <section class="page-head">
     <div>
       <h1>{{ titles[kind] }}</h1>
-      <p class="muted">按当前身份与店铺权限展示，重要操作留有审计记录。</p>
+      <p v-if="kind === 'aftersales'" class="muted">
+        {{ platform ? '全部校区与店铺' : '当前店铺' }} · 先核对商品、金额和举证，再填写处理说明。
+      </p>
+      <p v-else-if="history" class="muted">
+        {{ platform ? '全部校区与店铺' : '当前店铺' }} · 仅可恢复失败任务，操作记录可在审计中查询。
+      </p>
+      <p v-else class="muted">按当前身份与店铺权限展示，重要操作留有审计记录。</p>
     </div>
     <el-button :loading="loading" @click="load()">刷新</el-button>
   </section>
@@ -640,23 +649,32 @@ onUnmounted(() => {
     </el-table>
   </section>
   <section class="panel" v-if="kind === 'aftersales'">
-    <p>店铺处理申请；被拒绝或超过48小时未处理的申请可由用户申请平台介入。</p>
+    <div class="section-title">
+      <h2>售后申请</h2>
+      <span class="muted">已加载 {{ aftersales.length }} 条</span>
+    </div>
+    <p class="muted">店铺处理申请，被拒绝或超过48小时未处理的申请可由用户申请平台介入。</p>
     <el-input
       v-model="decision"
+      aria-label="本次处理说明"
       placeholder="本次处理说明"
       maxlength="200"
       style="margin-bottom: 20px"
     />
-    <article v-for="a in aftersales" :key="a.id" class="panel">
+    <article v-for="a in aftersales" :key="a.id" class="panel claim">
       <div class="toolbar">
         <strong>申请 {{ a.id }} · 订单 {{ a.orderId }}</strong>
-        <el-tag>{{ states[a.state] || a.state }}</el-tag>
+        <el-tag :type="['PENDING', 'ESCALATED'].includes(a.state) ? 'warning' : 'info'">{{
+          states[a.state] || a.state
+        }}</el-tag>
         <strong>¥{{ cents(a.amountCents) }}</strong>
       </div>
-      <p>{{ a.reason }}</p>
+      <p
+        ><span class="muted">申请原因　</span><span>{{ a.reason }}</span></p
+      >
       <p v-if="a.decision">处理说明：{{ a.decision }}</p>
       <p v-for="i in a.items" :key="i.detailId">{{ i.name }} × {{ i.quantity }}</p>
-      <div class="toolbar">
+      <div v-if="a.evidence?.length" class="toolbar">
         <el-button v-for="(e, index) in a.evidence" :key="e.id" @click="viewEvidence(e.id)"
           >查看举证 {{ index + 1 }}</el-button
         >
@@ -668,7 +686,7 @@ onUnmounted(() => {
         <el-button :disabled="loading || busy" @click="decide(a, false)">拒绝并说明</el-button>
       </div>
     </article>
-    <p v-if="!aftersales.length" class="muted">暂无售后申请。</p>
+    <p v-if="!loading && !aftersales.length" class="muted">暂无售后申请。</p>
   </section>
   <section class="panel" v-if="kind === 'refunds' || kind === 'outbox'">
     <el-table :data="tasks">

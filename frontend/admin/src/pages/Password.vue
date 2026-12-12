@@ -41,16 +41,24 @@ async function save() {
   <div class="page-heading">
     <div>
       <h2>修改密码</h2>
-      <p class="muted">更新后所有旧会话立即失效。</p>
+      <p class="muted">更新后所有旧会话立即失效，请使用新密码重新登录。</p>
     </div>
   </div>
   <div class="panel" style="max-width: 500px">
+    <p v-if="store.session?.mustChangePassword" class="status-note">
+      原密码为刚才登录所用的初始密码。完成修改后，即可登录并使用已授权的工作菜单。
+    </p>
     <el-form label-position="top" @submit.prevent="save">
       <el-form-item label="原密码">
-        <el-input v-model="oldPassword" type="password" show-password />
+        <el-input
+          v-model="oldPassword"
+          autocomplete="current-password"
+          type="password"
+          show-password
+        />
       </el-form-item>
       <el-form-item label="新密码（12至128个字符）">
-        <el-input v-model="password" type="password" show-password />
+        <el-input v-model="password" autocomplete="new-password" type="password" show-password />
       </el-form-item>
       <el-button type="primary" native-type="submit" :loading="busy">更新并重新登录</el-button>
     </el-form>

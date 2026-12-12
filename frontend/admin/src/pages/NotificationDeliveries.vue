@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElAlert, vLoading } from 'element-plus';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { request } from '../platform-api';
 import { notifyError } from '../api';
@@ -79,8 +80,14 @@ onUnmounted(() => {
     ><el-button :loading="loading" @click="load()">刷新</el-button></section
   >
   <section class="panel">
-    <div class="row"
-      ><el-select v-model="state" placeholder="全部状态" clearable style="width: 220px"
+    <div class="toolbar">
+      <h2>投递记录</h2>
+      <el-select
+        aria-label="投递状态"
+        v-model="state"
+        placeholder="全部状态"
+        clearable
+        style="width: 220px"
         ><el-option
           v-for="(label, value) in labels"
           :key="value"

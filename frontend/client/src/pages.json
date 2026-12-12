@@ -3,7 +3,8 @@
     {
       "path": "pages/menu/index",
       "style": {
-        "navigationBarTitleText": "CampusEats · 校园点餐"
+        "navigationBarTitleText": "CampusEats · 校园点餐",
+        "h5": { "titleNView": false }
       }
     },
     {
@@ -62,7 +63,7 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f2f4f0"
+    "backgroundColor": "#f4f6f2"
   },
   "tabBar": {
     "color": "#59675e",

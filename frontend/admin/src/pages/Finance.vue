@@ -42,9 +42,9 @@ const dates = () => new URLSearchParams({ begin: begin.value, end: end.value });
 const canGenerate = computed(() =>
   Boolean(
     preview.value &&
-      businessDate.value &&
-      businessDate.value >= preview.value.enabledAt.slice(0, 10) &&
-      businessDate.value < localDate(),
+    businessDate.value &&
+    businessDate.value >= preview.value.enabledAt.slice(0, 10) &&
+    businessDate.value < localDate(),
   ),
 );
 function merge<T extends { id: string }>(old: T[], fresh: T[]) {
@@ -175,6 +175,7 @@ onMounted(load);
     <el-button :loading="loading" @click="load">刷新</el-button>
   </section>
   <section class="panel">
+    <h2>查询账期</h2>
     <div class="toolbar">
       <label>开始日期 <input v-model="begin" type="date" /> </label>
       <span>至</span>
@@ -201,7 +202,7 @@ onMounted(load);
         <span>今日退款</span>
         <strong>¥{{ cents(preview.refundedCents) }}</strong>
       </div>
-      <div class="metric">
+      <div class="metric highlight">
         <span>今日净额</span>
         <strong>¥{{ cents(preview.netCents) }}</strong>
       </div>
@@ -231,12 +232,16 @@ onMounted(load);
       >
     </div>
     <p class="muted"
-      >同店同日重复生成返回原单；退款在实际成功日记账，不修改已冻结账单。启用当日请先查看预览，次日才能生成首张日结单。</p
+      >同店同日重复生成返回原单。退款在实际成功日记账，不修改已冻结账单。启用当日请先查看预览，次日才能生成首张日结单。</p
     >
   </section>
   <section v-if="reconciliation" class="panel" data-testid="finance-reconciliation">
     <h2>对账结果</h2>
-    <p>
+    <p
+      class="status-note"
+      role="status"
+      :class="{ warning: reconciliation.differenceCount !== '0' }"
+    >
       {{ reconciliation.differenceCount === '0' ? '账目一致' : '存在差异，请人工核对' }} · 差异订单
       {{ reconciliation.differenceCount }} 笔</p
     >
@@ -262,7 +267,10 @@ onMounted(load);
     >
   </section>
   <section class="panel">
-    <h2>收支流水</h2>
+    <div class="section-title">
+      <h2>收支流水</h2>
+      <span class="muted">已加载 {{ ledger.length }} 条</span>
+    </div>
     <el-table :data="ledger">
       <el-table-column prop="id" label="流水 ID" />
       <el-table-column label="类型">
@@ -271,10 +279,10 @@ onMounted(load);
         }}</template>
       </el-table-column>
       <el-table-column prop="orderId" label="订单 ID" />
-      <el-table-column label="金额">
+      <el-table-column label="金额" min-width="108" align="right">
         <template #default="{ row }">¥{{ cents(row.amountCents) }}</template>
       </el-table-column>
-      <el-table-column prop="occurredAt" label="发生时间" />
+      <el-table-column prop="occurredAt" label="发生时间" min-width="175" />
     </el-table>
     <el-button v-if="ledgerMore" :loading="busy" @click="more('ledger')">加载更多流水</el-button>
   </section>
@@ -294,7 +302,7 @@ onMounted(load);
           >¥{{ cents(row.netCents) }}{{ row.carryForward ? '（待抵扣）' : '' }}</template
         >
       </el-table-column>
-      <el-table-column label="操作">
+      <el-table-column label="操作" min-width="165">
         <template #default="{ row }">
           <el-button :disabled="busy" @click="show(row)">查看冻结流水</el-button>
         </template>
@@ -318,7 +326,7 @@ onMounted(load);
       <el-table-column prop="id" label="流水 ID" />
       <el-table-column prop="orderId" label="订单 ID" />
       <el-table-column prop="sourceType" label="类型" />
-      <el-table-column label="金额">
+      <el-table-column label="金额" min-width="108" align="right">
         <template #default="{ row }">¥{{ cents(row.amountCents) }}</template>
       </el-table-column>
     </el-table>

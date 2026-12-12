@@ -1,6 +1,14 @@
 # 当前版本验证与维护记录
 
-当前公开正式版与维护者本机日常演示部署均为 v1.1.6。全新部署使用同版源码和应用镜像。[v1.1.6 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.6) · [启动与升级](../platform-deployment.md)
+全新部署使用同版源码和应用镜像。[最新正式版](https://github.com/W205614/CampusEats/releases/latest) · [启动与升级](../platform-deployment.md)
+
+## v1.2.0 · 跨店点餐与角色工作台
+
+员工端、用户端与小程序构建版本为 1.2.0。Java 构建元数据为 1.1.1，Flyway 保持 V25。交付身份以实际发布标签、源码提交与镜像摘要为准。[变更记录](../../CHANGELOG.md#v120--跨店点餐与角色工作台)
+
+在 Windows 隔离环境中，使用 H5 和模拟资金完成默认地址设置、跨校区选餐、分店加购、按店选择配送或自取、合并报价、付款及履约状态筛选。使用 320、375、390、768 和 1440 像素宽的浏览器视口检查用户端和工作台。小程序编译、模拟支付及隔离验收不能替代真实微信、腾讯云和生产环境验证。
+
+发布时的 CI 记录、扫描结果和公开镜像验收范围见 [v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) 和[验收回执](https://github.com/W205614/CampusEats/releases/download/v1.2.0/campuseats-v1.2.0-verification.json)。
 
 ## v1.1.6 · 渠道对账与测试隔离
 

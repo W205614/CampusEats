@@ -62,7 +62,7 @@ export type Cart = Fields<components['schemas']['CartResponse'], 'storeId' | 'ca
 export type Address = Fields<
   components['schemas']['AddressResponse'],
   'id' | 'buildingId' | 'buildingName' | 'campusId' | 'room' | 'consignee' | 'phone' | 'isDefault'
->;
+> & Pick<components['schemas']['AddressResponse'], 'enabled'>;
 export interface Selection {
   storeId: Id;
   cartVersion: Id;

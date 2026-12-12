@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElRadioButton } from 'element-plus';
 import { onMounted, ref, watch } from 'vue';
 import { request } from '../platform-api';
 import { selectedStore } from '../context';
@@ -54,9 +55,11 @@ async function load() {
     jobs.push(
       statements.load(),
       differences.load(),
-      request<typeof merchant.value>('/merchant/stores/' + store + '/payment-config').then((value) => {
-        if (current === sequence) merchant.value = value;
-      }),
+      request<typeof merchant.value>('/merchant/stores/' + store + '/payment-config').then(
+        (value) => {
+          if (current === sequence) merchant.value = value;
+        },
+      ),
     );
   }
   if (session.session?.role === 'PLATFORM_ADMIN') {
@@ -99,20 +102,25 @@ async function review(row: Difference) {
 }
 </script>
 <template>
-  <section
-    ><h2>渠道收款与对账</h2
-    ><p>商家独立收款，平台不抽佣。这里的账单和差异处理不代表平台向商家付款。</p>
-    <template v-if="session.session?.role === 'PLATFORM_ADMIN'"
-      ><h3>接入状态</h3
-      ><el-table :data="integrations"
-        ><el-table-column prop="provider" label="服务" /><el-table-column
-          prop="status"
-          label="验证状态" /><el-table-column
-          prop="connectivityEvidence"
-          label="渠道响应记录" /><el-table-column
-          prop="acceptanceEvidence"
-          label="人工验收证据" /></el-table
-    ></template>
+  <section class="page-head">
+    <div>
+      <h1>渠道收款与对账</h1>
+      <p class="muted">商家独立收款，平台不抽佣。核对渠道账单与差异不会产生资金划转。</p>
+    </div>
+    <el-button :disabled="busy" @click="load">刷新</el-button>
+  </section>
+  <section v-if="session.session?.role === 'PLATFORM_ADMIN'" class="panel">
+    <h2>接入状态</h2>
+    <el-table :data="integrations"
+      ><el-table-column prop="provider" label="服务" /><el-table-column
+        prop="status"
+        label="验证状态" /><el-table-column
+        prop="connectivityEvidence"
+        label="渠道响应记录" /><el-table-column prop="acceptanceEvidence" label="人工验收证据"
+    /></el-table>
+  </section>
+  <section v-if="selectedStore" class="panel">
+    <h2>店铺收款配置</h2>
     <el-form inline @submit.prevent
       ><el-form-item label="微信子商户号"
         ><el-input
@@ -131,7 +139,12 @@ async function review(row: Difference) {
         >保存收款配置</el-button
       ></el-form
     >
-    <p>录入已完成进件和授权的子商户号。已有交易保留原收款主体，用于退款及核对。</p>
+    <p class="muted"
+      >收款配置使用已完成进件和授权的子商户号。已有交易保留原收款主体，用于退款及核对。</p
+    >
+  </section>
+  <section v-if="selectedStore" class="panel">
+    <h2>店铺渠道账单</h2>
     <el-form inline @submit.prevent
       ><el-form-item label="渠道账单日期"><el-input v-model="day" type="date" /></el-form-item
       ><el-button
@@ -144,7 +157,7 @@ async function review(row: Difference) {
           )
         "
         >下载并对账</el-button
-      ><el-button :disabled="busy" @click="load">刷新</el-button></el-form
+      ></el-form
     >
     <el-table :data="statements.records.value"
       ><el-table-column prop="businessDate" label="日期" /><el-table-column
@@ -159,14 +172,17 @@ async function review(row: Difference) {
       @click="statements.load(false)"
       >加载更多账单</el-button
     >
-    <h3>渠道差异</h3>
+  </section>
+  <section v-if="selectedStore" class="panel">
+    <h2>渠道差异</h2>
+    <p class="muted">核对本地金额与渠道金额，记录核对依据后可切换到已核对列表查看。</p>
     <el-radio-group v-model="differenceState" aria-label="差异处理状态" :disabled="busy">
       <el-radio-button value="OPEN">待核对</el-radio-button>
       <el-radio-button value="REVIEWED">已核对</el-radio-button>
       <el-radio-button value="">全部差异</el-radio-button>
     </el-radio-group>
     <el-table :data="differences.records.value"
-      ><el-table-column prop="reference" label="渠道单号" /><el-table-column
+      ><el-table-column prop="reference" label="渠道单号" min-width="180" /><el-table-column
         prop="kind"
         label="差异类型"
       /><el-table-column prop="expectedCents" label="本地金额/分" /><el-table-column
@@ -177,7 +193,10 @@ async function review(row: Difference) {
         label="核对依据"
       /><el-table-column v-if="session.session?.role === 'PLATFORM_ADMIN'"
         ><template #default="{ row }"
-          ><el-button v-if="row.state === 'OPEN'" :disabled="busy || differences.loading.value" @click="review(row)"
+          ><el-button
+            v-if="row.state === 'OPEN'"
+            :disabled="busy || differences.loading.value"
+            @click="review(row)"
             >记录核对</el-button
           ></template
         ></el-table-column
@@ -189,16 +208,21 @@ async function review(row: Difference) {
       @click="differences.load(false)"
       >加载更多差异</el-button
     >
-    <template v-if="session.session?.role === 'PLATFORM_ADMIN'"
-      ><h3>待核对支付</h3
-      ><el-table :data="exceptions.records.value"
-        ><el-table-column prop="checkoutId" label="结算单" /><el-table-column
+  </section>
+  <template v-if="session.session?.role === 'PLATFORM_ADMIN'">
+    <section class="panel">
+      <h2>待核对支付</h2>
+      <p class="muted">全平台支付异常，时间按北京时间显示。重新查单沿用原支付请求。</p>
+      <el-table :data="exceptions.records.value"
+        ><el-table-column prop="checkoutId" label="结算单" min-width="160" /><el-table-column
           prop="state"
           label="状态"
-        /><el-table-column prop="lastError" label="错误码" />
+        /><el-table-column prop="lastError" label="错误码" min-width="160" />
         <el-table-column prop="attempts" label="处理失败次数" />
-        <el-table-column label="最近更新时间">
-          <template #default="{ row }">{{ updatedAtFormatter.format(new Date(row.updatedAt)) }}</template>
+        <el-table-column label="最近更新时间" min-width="176">
+          <template #default="{ row }">{{
+            updatedAtFormatter.format(new Date(row.updatedAt))
+          }}</template>
         </el-table-column>
         <el-table-column label="已请求关单">
           <template #default="{ row }">{{ row.closeRequested ? '是' : '否' }}</template>
@@ -220,8 +244,11 @@ async function review(row: Difference) {
         @click="exceptions.load(false)"
         >加载更多待核对支付</el-button
       >
-      <h3>跨店联合优惠参与范围</h3><p>在优惠尚未领取时配置，列出的商家共同承担减免。</p
-      ><el-form inline @submit.prevent
+    </section>
+    <section class="panel">
+      <h2>跨店联合优惠参与范围</h2>
+      <p class="muted">在优惠尚未领取时配置，列出的商家共同承担减免。</p>
+      <el-form inline @submit.prevent
         ><el-form-item label="优惠模板ID"><el-input v-model="coupon" /></el-form-item
         ><el-form-item label="参与店铺ID，逗号分隔"
           ><el-input v-model="participants" /></el-form-item
@@ -236,7 +263,7 @@ async function review(row: Difference) {
           "
           >保存参与范围</el-button
         ></el-form
-      ></template
-    >
-  </section>
+      >
+    </section>
+  </template>
 </template>

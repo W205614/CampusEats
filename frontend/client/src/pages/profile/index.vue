@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { api, toast, loggedIn } from '../../api';
 import { useSession } from '../../stores/session';
 const session = useSession();
 const busy = ref(false),
+  loading = ref(false),
+  failed = ref(false),
   name = ref(''),
   phone = ref(''),
   code = ref('');
@@ -20,6 +22,23 @@ const deliveries = ref<
   { id: string; orderId: string; channel: string; state: string; lastError: string | null }[]
 >([]);
 const purpose = ref<'BIND' | 'CLOSE'>('BIND');
+let sequence = 0;
+watch(
+  () => session.session?.token,
+  () => {
+    sequence++;
+    profile.value = null;
+    deliveries.value = [];
+    templates.value = [];
+    name.value = phone.value = code.value = '';
+    purpose.value = 'BIND';
+    busy.value = failed.value = loading.value = false;
+  },
+  { flush: 'sync' },
+);
+watch(purpose, () => {
+  code.value = '';
+});
 function openPolicy() {
   uni.navigateTo({ url: '/pages/privacy/index' });
 }
@@ -28,38 +47,54 @@ onShow(() => {
 });
 async function load() {
   if (!loggedIn()) return;
+  const current = ++sequence;
+  loading.value = true;
+  failed.value = false;
   try {
-    const token = session.session?.token;
     const [p, c, t, d] = await Promise.all([
       api<NonNullable<typeof profile.value>>('/profile'),
       api<typeof capabilities.value>('/auth/identity-capabilities'),
       api<{ templates: typeof templates.value }>('/notifications/templates'),
       api<typeof deliveries.value>('/notifications/deliveries?limit=30'),
     ]);
-    if (session.session?.token !== token) return;
+    if (current !== sequence) return;
     profile.value = p;
     name.value = p.name;
     capabilities.value = c;
     templates.value = t.templates;
     deliveries.value = d;
   } catch (e) {
-    toast(e);
+    if (current === sequence) {
+      failed.value = true;
+      toast(e);
+    }
+  } finally {
+    if (current === sequence) loading.value = false;
   }
 }
 async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
+  if (busy.value || !session.session) return;
+  const token = session.session.token;
   busy.value = true;
   try {
     await action();
-    await load();
+    if (token === session.session?.token) await load();
   } catch (e) {
-    toast(e);
+    if (token === session.session?.token) toast(e);
   } finally {
-    busy.value = false;
+    if (token === session.session?.token) busy.value = false;
   }
 }
 function save() {
-  void run(() => api('/profile', 'PUT', { name: name.value }));
+  const token = session.session?.token;
+  const nickname = name.value.trim();
+  void run(async () => {
+    await api('/profile', 'PUT', { name: nickname });
+    if (session.session && session.session.token === token) {
+      session.set({ ...session.session, name: nickname });
+      uni.showToast({ title: '昵称已保存', icon: 'success' });
+    }
+  });
 }
 function send() {
   void run(() => api('/auth/otp/send', 'POST', { phone: phone.value, purpose: purpose.value }));
@@ -68,6 +103,7 @@ function bind() {
   void run(() => api('/auth/phone/bind', 'POST', { phone: phone.value, code: code.value }));
 }
 async function close() {
+  const token = session.session?.token;
   const confirmed = await new Promise<boolean>((resolve) =>
     uni.showModal({
       title: '申请注销账号',
@@ -77,9 +113,10 @@ async function close() {
       fail: () => resolve(false),
     }),
   );
-  if (!confirmed) return;
+  if (!confirmed || token !== session.session?.token) return;
   await run(async () => {
     await api('/account-closure', 'POST', { phone: phone.value, code: code.value });
+    if (token !== session.session?.token) return;
     session.set(null);
     uni.removeStorageSync('campus-pending-submit');
     uni.navigateTo({ url: '/pages/login/index' });
@@ -150,57 +187,118 @@ function state(value: string) {
 <template>
   <view class="screen">
     <view class="title">个人资料与通知</view>
-    <view v-if="profile" class="card">
-      <input v-model="name" maxlength="32" placeholder="昵称" aria-label="昵称" /><button
-        class="primary"
-        :disabled="busy"
-        @click="save"
-        >保存昵称</button
-      >
-      <view>手机号：{{ profile.phone || '未绑定' }}</view>
-      <view
-        >小程序身份：{{ profile.miniProgramBound ? '已绑定' : '未绑定' }} · 公众号身份：{{
-          profile.officialAccountBound ? '已绑定' : '未绑定'
-        }}</view
-      >
-      <button class="secondary" :disabled="busy" @click="bindWechat">绑定当前微信身份</button>
+    <view v-if="!session.session" class="notice">请登录后查看个人资料。</view>
+    <view v-else-if="loading && !profile" class="muted">正在读取资料…</view>
+    <view v-else-if="failed" class="notice">
+      资料和通知尚未更新。
+      <button class="secondary" @click="load">重新加载资料</button>
     </view>
-    <view v-if="capabilities.phoneLoginEnabled" class="card">
-      <view class="section-title">手机号与账号注销</view>
-      <view class="row"
-        ><text class="tap" @click="purpose = 'BIND'">绑定手机号</text
-        ><text class="tap" @click="purpose = 'CLOSE'">注销账号</text></view
+    <template v-else-if="profile">
+      <view class="card">
+        <view class="card-name">账号资料</view>
+        <input
+          class="field"
+          v-model="name"
+          maxlength="32"
+          placeholder="昵称"
+          aria-label="昵称"
+        /><button
+          class="primary"
+          :disabled="busy || !name.trim() || name.trim() === profile.name"
+          @click="save"
+          >保存昵称</button
+        >
+        <view>手机号：{{ profile.phone || '未绑定' }}</view>
+        <view
+          >小程序身份：{{ profile.miniProgramBound ? '已绑定' : '未绑定' }} · 公众号身份：{{
+            profile.officialAccountBound ? '已绑定' : '未绑定'
+          }}</view
+        >
+        <button class="secondary" :disabled="busy" @click="bindWechat">绑定当前微信身份</button>
+      </view>
+      <view v-if="capabilities.phoneLoginEnabled" class="card">
+        <view class="section-title">手机号与账号注销</view>
+        <view class="row">
+          <button
+            class="secondary small-button"
+            :class="{ chosen: purpose === 'BIND' }"
+            :disabled="busy"
+            @click="purpose = 'BIND'"
+            >绑定手机号</button
+          >
+          <button
+            class="secondary small-button"
+            :class="{ danger: purpose === 'CLOSE' }"
+            :disabled="busy"
+            @click="purpose = 'CLOSE'"
+            >注销账号</button
+          >
+        </view>
+        <view v-if="purpose === 'CLOSE'" class="notice"
+          >注销将清理个人资料并退出所有会话，确认前请先处理未完成的订单及售后。</view
+        >
+        <input
+          class="field"
+          v-model="phone"
+          type="number"
+          maxlength="11"
+          placeholder="手机号"
+          aria-label="绑定手机号"
+        />
+        <input
+          class="field"
+          v-model="code"
+          type="number"
+          maxlength="6"
+          placeholder="验证码"
+          aria-label="验证码"
+        />
+        <button class="secondary" :disabled="busy" @click="send"
+          >获取{{ purpose === 'BIND' ? '绑定' : '注销' }}验证码</button
+        >
+        <button v-if="purpose === 'BIND'" class="primary" :disabled="busy" @click="bind"
+          >确认绑定</button
+        >
+        <button v-else class="secondary" :disabled="busy" @click="close">验证并申请注销</button>
+      </view>
+      <view class="card">
+        <text class="tap" @click="openPolicy">隐私政策与用户协议</text>
+        <button v-if="templates.length" class="secondary" :disabled="busy" @click="subscribe"
+          >授权小程序订单提醒</button
+        >
+        <view class="muted"
+          >订阅消息需逐次授权。渠道受理不等于用户已读，订单进度以订单页和站内消息为准。</view
+        >
+      </view>
+      <view class="section-title">最近的外部通知</view>
+      <view v-for="item in deliveries" :key="item.id" class="card"
+        >订单 {{ item.orderId }} · {{ item.channel }}<view>{{ state(item.state) }}</view
+        ><view v-if="item.lastError" class="muted">{{ item.lastError }}</view></view
       >
-      <input
-        v-model="phone"
-        type="number"
-        maxlength="11"
-        placeholder="手机号"
-        aria-label="绑定手机号"
-      />
-      <input v-model="code" type="number" maxlength="6" placeholder="验证码" aria-label="验证码" />
-      <button class="secondary" :disabled="busy" @click="send"
-        >获取{{ purpose === 'BIND' ? '绑定' : '注销' }}验证码</button
-      >
-      <button v-if="purpose === 'BIND'" class="primary" :disabled="busy" @click="bind"
-        >确认绑定</button
-      >
-      <button v-else class="secondary" :disabled="busy" @click="close">验证并申请注销</button>
-    </view>
-    <view class="card">
-      <text class="tap" @click="openPolicy">隐私政策与用户协议</text>
-      <button v-if="templates.length" class="secondary" :disabled="busy" @click="subscribe"
-        >授权小程序订单提醒</button
-      >
-      <view class="muted"
-        >订阅消息需逐次授权。渠道受理不等于用户已读，订单进度以订单页和站内消息为准。</view
-      >
-    </view>
-    <view class="section-title">最近的外部通知</view>
-    <view v-for="item in deliveries" :key="item.id" class="card"
-      >订单 {{ item.orderId }} · {{ item.channel }}<view>{{ state(item.state) }}</view
-      ><view v-if="item.lastError" class="muted">{{ item.lastError }}</view></view
-    >
-    <view v-if="!deliveries.length" class="muted">暂无外部通知记录</view>
+      <view v-if="!deliveries.length" class="muted">暂无外部通知记录</view>
+    </template>
   </view>
 </template>
+<style scoped>
+.card {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.card .section-title {
+  margin-top: 0;
+}
+.field,
+.card .primary,
+.card .secondary,
+.card .notice {
+  margin: 18rpx 0;
+}
+.chosen {
+  background: #175641;
+  color: white;
+}
+.danger {
+  background: #8f3826;
+  color: white;
+}
+</style>

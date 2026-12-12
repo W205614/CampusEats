@@ -6,6 +6,7 @@ export function useStoreReviews(store: Ref<Store | undefined>, currentSession: (
   const reviews = ref<{ id: string; rating: number; content: string; reply?: string }[]>([]),
     reviewsMore = ref(false),
     reviewsLoading = ref(false),
+    reviewsFailed = ref(false),
     showReviews = ref(false);
   let reviewSequence = 0;
   function closeReviews() {
@@ -27,6 +28,8 @@ export function useStoreReviews(store: Ref<Store | undefined>, currentSession: (
       token = currentSession(),
       sequence = ++reviewSequence;
     reviewsLoading.value = true;
+    reviewsFailed.value = false;
+    showReviews.value = true;
     if (!more) {
       reviews.value = [];
       reviewsMore.value = false;
@@ -49,17 +52,26 @@ export function useStoreReviews(store: Ref<Store | undefined>, currentSession: (
         ? mergeRecords(reviews.value, result.records, (row) => row.id)
         : result.records;
       reviewsMore.value = result.records.length === 100;
-      showReviews.value = true;
     } catch (e) {
       if (
         sequence === reviewSequence &&
         store.value?.id === targetStore &&
         token === currentSession()
-      )
+      ) {
+        reviewsFailed.value = true;
         toast(e);
+      }
     } finally {
       if (sequence === reviewSequence) reviewsLoading.value = false;
     }
   }
-  return { reviews, reviewsMore, reviewsLoading, showReviews, openReviews, closeReviews };
+  return {
+    reviews,
+    reviewsMore,
+    reviewsLoading,
+    reviewsFailed,
+    showReviews,
+    openReviews,
+    closeReviews,
+  };
 }

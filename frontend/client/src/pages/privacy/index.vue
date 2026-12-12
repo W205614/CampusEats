@@ -9,26 +9,46 @@ const policy = ref<{
   privacyText: string;
   termsText: string;
 } | null>(null);
-onShow(async () => {
+const loading = ref(false);
+async function load() {
+  if (loading.value) return;
+  loading.value = true;
+  policy.value = null;
   try {
     policy.value = await api('/auth/privacy-policy');
   } catch (e) {
     toast(e);
+  } finally {
+    loading.value = false;
   }
-});
+}
+onShow(load);
 </script>
 <template>
-  <view class="screen" v-if="policy">
+  <view class="screen">
     <view class="title">隐私政策与用户协议</view>
-    <view class="muted">版本 {{ policy.version }} · {{ policy.operator }}</view>
-    <view class="muted">联系方式：{{ policy.contact }}</view>
-    <view class="section-title">隐私政策</view
-    ><view class="card policy-text">{{ policy.privacyText }}</view>
-    <view class="section-title">用户协议</view
-    ><view class="card policy-text">{{ policy.termsText }}</view>
+    <view v-if="loading" class="muted">正在读取协议…</view>
+    <view v-else-if="!policy" class="notice">
+      暂时无法读取协议，请重试后再确认条款。
+      <button class="secondary" @click="load">重新加载协议</button>
+    </view>
+    <template v-else>
+      <view class="notice">
+        <view>版本 {{ policy.version }} · {{ policy.operator }}</view>
+        <text selectable>联系方式：{{ policy.contact }}</text>
+      </view>
+      <view class="section-title">隐私政策</view
+      ><view class="card policy-text">{{ policy.privacyText }}</view>
+      <view class="section-title">用户协议</view
+      ><view class="card policy-text">{{ policy.termsText }}</view>
+    </template>
   </view>
 </template>
 <style scoped>
+.notice,
+.policy-text {
+  overflow-wrap: anywhere;
+}
 .policy-text {
   white-space: pre-wrap;
   line-height: 1.9;

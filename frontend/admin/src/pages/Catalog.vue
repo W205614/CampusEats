@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { request } from '../platform-api';
 import { notifyError } from '../api';
 import { selectedStore } from '../context';
@@ -34,6 +34,15 @@ const products = ref<Product[]>([]),
       defaultQuota: number;
     }[]
   >([]);
+const productQuery = ref(''),
+  stockFilter = ref('all');
+const visibleProducts = computed(() =>
+  products.value.filter((item) => {
+    if (!item.name.includes(productQuery.value.trim())) return false;
+    if (stockFilter.value === 'sold-out') return item.status === 1 && item.remaining === 0;
+    return stockFilter.value === 'all' || String(item.status) === stockFilter.value;
+  }),
+);
 const form = ref({
   name: '',
   categoryId: '',
@@ -167,7 +176,7 @@ onMounted(load);
     <h2>分类</h2>
     <div class="toolbar">
       <el-input v-model="categoryName" placeholder="分类名称" style="width: 200px" />
-      <el-select v-model="categoryType" style="width: 120px">
+      <el-select aria-label="分类类型" v-model="categoryType" style="width: 120px">
         <el-option :value="1" label="菜品" />
         <el-option :value="2" label="套餐" />
       </el-select>
@@ -180,13 +189,38 @@ onMounted(load);
     </div>
   </section>
   <section class="panel">
-    <el-table :data="products">
+    <div class="section-title">
+      <h2>商品列表</h2>
+      <span class="muted" role="status"
+        >匹配 {{ visibleProducts.length }} / {{ products.length }} 件</span
+      >
+    </div>
+    <div class="toolbar">
+      <el-input
+        v-model="productQuery"
+        aria-label="搜索商品"
+        placeholder="按商品名称查找"
+        clearable
+      />
+      <el-select v-model="stockFilter" aria-label="销售状态">
+        <el-option label="全部商品" value="all" />
+        <el-option label="起售" value="1" />
+        <el-option label="今日售罄" value="sold-out" />
+        <el-option label="停售" value="0" />
+      </el-select>
+    </div>
+    <el-table :data="visibleProducts" empty-text="暂无匹配商品">
       <el-table-column prop="name" label="商品" />
       <el-table-column label="类型">
         <template #default="{ row }">{{ row.itemType === 'DISH' ? '菜品' : '套餐' }}</template>
       </el-table-column>
       <el-table-column prop="price" label="售价 / 元" />
-      <el-table-column prop="remaining" label="今日剩余" />
+      <el-table-column label="今日剩余" min-width="115">
+        <template #default="{ row }">
+          <span v-if="row.remaining === 0 && row.status === 1" class="warning">今日售罄</span>
+          <span v-else>{{ row.remaining }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态">
         <template #default="{ row }">{{ row.status === 1 ? '起售' : '停售' }}</template>
       </el-table-column>
@@ -199,8 +233,9 @@ onMounted(load);
   </section>
   <section class="panel">
     <h2>每日配额</h2>
+    <p class="muted">选择日期和菜品，填写当日可供总份数。勾选修改默认份数时会同步更新默认配额。</p>
     <div class="toolbar">
-      <input v-model="date" type="date" @change="load" />
+      <input v-model="date" aria-label="配额日期" type="date" @change="load" />
       <el-select v-model="quotaProduct" placeholder="菜品">
         <el-option
           v-for="d in products.filter((x) => x.itemType === 'DISH')"
@@ -209,7 +244,7 @@ onMounted(load);
           :label="d.name"
         />
       </el-select>
-      <el-input-number v-model="quotaTotal" :min="0" :max="100000" />
+      <el-input-number aria-label="当日总量" v-model="quotaTotal" :min="0" :max="100000" />
       <el-switch v-model="quotaDefault" active-text="修改默认份数" />
       <el-button :disabled="!quotaProduct" @click="saveQuota">保存配额</el-button>
     </div>
