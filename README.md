@@ -8,7 +8,7 @@ CampusEats 面向校园点餐与食堂店铺管理：学生可以跨店选餐、
 
 它解决的是多店重复下单、优惠与费用难以核对、履约和售后分散的问题。当前定位为个人开发、学习和本机演示，默认监听回环地址，付款与退款使用模拟渠道。微信、腾讯云和多实例适配已有代码，真实商户、云端生产和小程序真机仍需单独验收。
 
-**当前正式版 v1.1.5** 补齐采集指标缺失时的告警、支付异常诊断和 Redis 故障恢复评测，并更新 MySQL 镜像的 Oracle Linux 系统包。Flyway 使用 V25，Java 与小程序的构建版本为 1.1.1。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [变更记录](CHANGELOG.md#v115--告警与支付异常诊断)
+**当前正式版 v1.1.6** 支持分页查阅渠道账单、筛选差异和核对支付。人工核对、退款与通知重试的审计随业务变更一起提交。Flyway 使用 V25，Java 与小程序的构建版本为 1.1.1。[v1.1.6 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.6) · [变更记录](CHANGELOG.md#v116--渠道对账与测试隔离)
 
 ## 可以完成什么
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ## 前置条件
 
-安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。v1.1.5 的 `linux/amd64` 镜像已在 Windows Docker Desktop / WSL2 隔离验收，源码构建与启动已在 Ubuntu 24.04 CI 验收。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v115--告警与支付异常诊断)
+安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。v1.1.6 的 `linux/amd64` 镜像已在 Windows Docker Desktop / WSL2 隔离验收，源码构建与启动已在 Ubuntu 24.04 CI 验收。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v116--渠道对账与测试隔离)
 
 | 路线 | 宿主依赖与入口 |
 | --- | --- |
@@ -58,11 +58,11 @@ flowchart LR
 命令在项目根目录的 **PowerShell 7** 中执行；Windows 与 Linux 都使用 `pwsh`，无需切换 Bash 环境变量语法。先取得稳定版的 Compose、配置示例和脚本：
 
 ```powershell
-git clone --depth 1 --branch v1.1.5 https://github.com/W205614/CampusEats.git
+git clone --depth 1 --branch v1.1.6 https://github.com/W205614/CampusEats.git
 cd CampusEats
 ```
 
-`v1.1.5` 固定应用源码、Compose 和依赖镜像配方。部署时从同版 Release 复制应用镜像摘要。已有数据环境请按升级流程保留原卷。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [升级与恢复](docs/platform-deployment.md)
+`v1.1.6` 固定应用源码、Compose 和依赖镜像配方。部署时从同版 Release 复制应用镜像摘要。已有数据环境请按升级流程保留原卷。[v1.1.6 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.6) · [升级与恢复](docs/platform-deployment.md)
 
 默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
 
@@ -102,10 +102,10 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 
 | 项目发布的应用镜像 | 已验证平台与职责 |
 | --- | --- |
-| `ghcr.io/w205614/campuseats-server:v1.1.5` | `linux/amd64`，Java 服务 |
-| `ghcr.io/w205614/campuseats-web:v1.1.5` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
+| `ghcr.io/w205614/campuseats-server:v1.1.6` | `linux/amd64`，Java 服务 |
+| `ghcr.io/w205614/campuseats-web:v1.1.6` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
 
-公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。Release 提供运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。[镜像摘要和下载附件](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
+公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。Release 提供运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。[镜像摘要和下载附件](https://github.com/W205614/CampusEats/releases/tag/v1.1.6)
 
 ### 从源码构建 Docker 镜像
 
@@ -221,7 +221,7 @@ flowchart LR
 
 ## 验证、排错与数据维护
 
-v1.1.5 的主线与标签 CI 均通过 366 项后端测试、96 项浏览器测试、双实例、独立恢复和四镜像扫描。公开 Server 与 Web 按摘要拉取后，在隔离环境验证了支付异常复核、跨校区合单、配送、自取与模拟退款。微信真实渠道、腾讯云和小程序真机按各自的接入流程验收。[版本验证记录](docs/verification/current.md) · [公开验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.5/campuseats-v1.1.5-verification.json)
+v1.1.6 的主线与标签 CI 均通过 372 项后端测试、97 项浏览器测试、双实例、独立恢复和四镜像扫描。公开 Server 与 Web 按摘要拉取后，在隔离环境验证了渠道对账与权限、跨校区合单、配送、自取、模拟退款、优惠券及收藏。微信真实渠道、腾讯云和小程序真机按各自的接入流程验收。[版本验证记录](docs/verification/current.md) · [公开验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.6/campuseats-v1.1.6-verification.json)
 
 常用源码检查从根目录执行，按改动选择范围；Java 集成测试需要 Docker，写入式浏览器测试使用独立数据库：
 
@@ -237,7 +237,7 @@ npm run build:mp-weixin --prefix frontend/client
 
 CI、浏览器凭据与隔离测试步骤见[贡献指南](CONTRIBUTING.md)。本轮没有生产容量认证，历史合成负载测量只适用于当时版本、环境和方法。
 
-MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.1.5 使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
+MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.1.6 使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
 
 ## 版本、参与与许可
 

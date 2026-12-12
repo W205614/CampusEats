@@ -1,6 +1,20 @@
 # 当前版本验证与维护记录
 
-当前公开正式版与维护者本机日常演示部署均为 v1.1.5。全新部署使用同版源码和应用镜像。[v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5) · [启动与升级](../platform-deployment.md)
+当前公开正式版与维护者本机日常演示部署均为 v1.1.6。全新部署使用同版源码和应用镜像。[v1.1.6 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.6) · [启动与升级](../platform-deployment.md)
+
+## v1.1.6 · 渠道对账与测试隔离
+
+2026-12-12 发布 v1.1.6，标签与公开应用镜像对应提交 `8ff0761`。Flyway 目标为 V25，Java 和小程序的构建元数据为 1.1.1。[变更记录](../../CHANGELOG.md#v116--渠道对账与测试隔离)
+
+| 范围 | 验证结果 |
+| --- | --- |
+| 源码与构建 | 主线与标签各通过 372 项后端测试和 97 项浏览器测试（96 项常规回归、1 项独立渠道对账专项），完成管理端、H5、小程序构建、接口契约、双实例和独立恢复验证。[主线 CI](https://github.com/W205614/CampusEats/actions/runs/48967390193) · [标签 CI](https://github.com/W205614/CampusEats/actions/runs/48969677469) |
+| 安全与质量 | 更新 Web 的 Nginx 和 MySQL 镜像的 OpenSSL 后，四个镜像的系统包和 Server 的 Java 依赖扫描均通过。[主线安全 CI](https://github.com/W205614/CampusEats/actions/runs/48967390238) · [标签安全 CI](https://github.com/W205614/CampusEats/actions/runs/48969677454) |
+| 公开镜像 | 在 Windows Docker Desktop / WSL2 按 `linux/amd64` 摘要匿名拉取 Server、Web，核对源码提交、配置摘要和有序解压层。与同次主线 CI 的 MySQL、Redis 在隔离空卷启动，四服务健康，Flyway 初始化至 V25，接口冒烟通过。[镜像推广](https://github.com/W205614/CampusEats/actions/runs/48971960805) · [验收回执](https://github.com/W205614/CampusEats/releases/download/v1.1.6/campuseats-v1.1.6-verification.json) |
+| 公开镜像业务 | Chromium 通过 5 条隔离用例，覆盖渠道对账、翻页、支付重查与角色权限，以及跨校区合单、配送与自取、模拟退款、评价、优惠券与收藏。使用合成数据和模拟资金。 |
+| 本机日常 | 四服务升级至同批主线 CI 制品，保留原三个业务卷和非镜像配置。复核 69 张表的原字段与主键记录、10 个原上传文件及依赖升级前后的 Redis 状态。独立恢复、冒烟与运维检查通过，验收后四服务恢复停止。 |
+
+微信真实资金与身份、腾讯云服务、小程序真机及生产多实例仍需按[接入指南](../production-readiness.md)单独验收。
 
 ## v1.1.5 · 告警与支付异常诊断
 

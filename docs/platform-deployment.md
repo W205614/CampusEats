@@ -6,7 +6,7 @@
 
 ## 从 GHCR 首次部署
 
-这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.1.5 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.5)
+这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.1.6 Release](https://github.com/W205614/CampusEats/releases/tag/v1.1.6)
 
 ```powershell
 . ./scripts/secure-files.ps1
@@ -23,8 +23,8 @@ foreach ($purpose in @('root-password','app-password','redis-password','admin-si
 }
 $demoConfiguration = $demoConfiguration.Replace('WEB_PORT=18083', 'WEB_PORT=28104')
 $demoConfiguration = $demoConfiguration.Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28104,http://127.0.0.1:28104')
-$demoConfiguration = $demoConfiguration.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:v1.1.5-local-demo')
-$demoConfiguration = $demoConfiguration.Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:v1.1.5-local-demo')
+$demoConfiguration = $demoConfiguration.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:v1.1.6-local-demo')
+$demoConfiguration = $demoConfiguration.Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:v1.1.6-local-demo')
 $demoConfiguration += "`nSERVER_IMAGE=ghcr.io/w205614/campuseats-server@$serverDigest`nWEB_IMAGE=ghcr.io/w205614/campuseats-web@$webDigest`n"
 Write-SecureTextFile -Path $demoEnvironment -Content $demoConfiguration
 $demoConfiguration = $null
@@ -33,7 +33,7 @@ $random = $null
 
 然后执行首页[拉取预构建应用镜像](../README.md#拉取预构建应用镜像)的依赖构建、应用拉取及四服务启动命令。不要对这个镜像环境调用会重新构建应用的 `start.ps1`。MySQL/Redis 的本地镜像标签与默认源码环境分开；它们需要按当前 Dockerfile 下载固定基础镜像与安全补丁，不能用任意同名第三方镜像替代。
 
-Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。v1.1.5 的公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](../README.md#从源码构建-docker-镜像)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.1.5 验收记录](verification/current.md#v115--告警与支付异常诊断)
+Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。v1.1.6 的公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](../README.md#从源码构建-docker-镜像)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.1.6 验收记录](verification/current.md#v116--渠道对账与测试隔离)
 
 四服务健康后访问 `http://127.0.0.1:28104/` 和 `/admin/`。平台账号为 `admin`，初始口令在受保护配置的 `DEMO_ADMIN_PASSWORD` 中；本路线不生成 `demo-credentials.txt`，不要将环境文件或凭据截图提交。重启继续使用原配置，不重新生成数据库口令。其他 demo 员工的首次密码与改密要求见[演示账号](operations.md#演示账号)。
 
@@ -41,9 +41,9 @@ Release 提供两个应用镜像的摘要、运行时对应源码、发布清单
 
 ## 本机保留策略
 
-维护者本机采用单机、单实例演示部署，自动备份保持停用，`.local/backups/LATEST.json`、`LATEST.txt` 使用 `DISABLED_BY_USER` 标记。该标记不是可用恢复包；发布期间的临时人工恢复资料是否保留，以对应维护回执为准。历史校验元数据不能代替完整负载，当前镜像、业务卷、上传文件及必要配置继续保留。这是维护者本机的保留约定，其他部署应自行制定并验证备份策略。
+维护者本机采用单机、单实例演示部署，自动备份保持停用。v1.1.6 升级后暂时保留三套已独立验证的人工恢复资料，`.local/backups/LATEST.json` 和 `LATEST.txt` 指向升级后的恢复集。历史校验元数据不能代替完整负载，当前镜像、业务卷、上传文件及必要配置继续保留。这是维护者本机的保留约定，其他部署应自行制定并验证备份策略。
 
-使用 `release.ps1` 升级本机日常部署时，脚本会生成临时备份、独立验证恢复并更新 `LATEST`。验证通过后，维护者将 `LATEST` 恢复为停用标记，并在维护回执中登记临时恢复材料。维护者确认回收清单后，按确认范围将材料移入 Windows 回收站。升级失败时保留现场和处理该次失败所需材料。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
+使用 `release.ps1` 升级本机日常部署时，脚本会生成临时备份、独立验证恢复并更新 `LATEST`。验证通过后，在维护回执中登记临时恢复材料。回收清单和指针调整获确认后，按确认范围将材料移入 Windows 回收站，并将 `LATEST` 恢复为 `DISABLED_BY_USER` 标记。升级失败时保留现场和处理该次失败所需材料。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
 
 ## 已采用 CI 制品的日常环境
 
