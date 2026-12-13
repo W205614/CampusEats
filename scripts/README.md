@@ -1,16 +1,12 @@
 # 脚本导航
 
-`tool-download.ps1` 供 Trivy/age 共用，以 HTTP/1.1 访问同一 GitHub 资产的 `?download=1` 入口：仅对 HTTP 502/503/504 最多请求三次（每次 120 秒超时、间隔 2 秒），验证固定 SHA-256 后才发布工具归档；损坏的既有缓存不覆盖。真实本机 HTTP 回归入口为 `pwsh -NoProfile -File scripts/tests/test-tool-download.ps1`，不访问外部下载站点。
+首次体验按[首页](../README.md#前置条件)选择 Docker 路线。日常启停、检查和备份先核对[项目名与环境文件](../docs/operations.md#日常启停与排障)。以下脚本在项目根目录用 PowerShell 7 执行。实际配置、凭据与验收材料保存在受 Git 忽略的 `.env` 或 `.local/`。
 
-开发静态图片回归：`node --test scripts/demo-images.test.mjs` 使用独立的 `127.0.0.1:15173/15174` 端口启动两端开发服务器，验证共享 SVG 的 GET、HEAD 与缺失资源行为，不访问后端。生产静态路由回归：`pwsh -NoProfile -File scripts/tests/test-production-static.ps1 -WebImage <已构建的Web镜像>` 使用随机本机端口和临时 Nginx 容器，不挂载业务数据，结束后退出并回收临时配置。
-
-GHCR 分发由 `.github/workflows/publish-images.yml` 手动触发，输入精确来源、成功 master run、清单摘要与版本。先创建与来源 Tag 对应的单个草稿，选择 `prepare_materials=true` 并填写其 `draft_release_id`，由 `prepare-release-materials.ps1` 校验完整 CI 制品并传输其中的 `runtime-sources.tar.gz` 和 `release-manifest.json`；此步骤不构建或推送镜像，不覆盖已有附件。核对其余许可材料并正式发布 Release 后，以同组输入及 `prepare_materials=false` 调用 `publish-images.ps1`，校验已发布 Release 与源码附件，拒绝覆盖已有镜像标签，再推广同一已测试镜像并拉回核对 config/diff IDs。`collect-image-sources.py` 使用 Python 3.11+，按实际应用镜像采集对应源码和通知；内容随 `runtime-sources.tar.gz` 交付。发布编排回归入口为 `scripts/tests/test-publish-images.ps1` 与 `scripts/tests/test-release-materials.ps1`。
-
-以下脚本从项目根目录执行，PowerShell 脚本使用 `pwsh`。首次体验可按[首页](../README.md#前置条件)选择预构建镜像或源码路线。`start.ps1 -SkipVerify` 用于本机构建与启动，`release.ps1` 用于升级本机 CI 制品部署。环境配置、凭据、备份与输出保存在受忽略的 `.env`／`.local/`。
+## 常用入口
 
 | 用途               | 脚本                                                                     | 说明                                                                                                                                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 首次启动、源码升级 | `start.ps1`                                                              | 生成本机配置、构建镜像并等待健康；已有数据会先暂停写入、备份和独立验证，详见[升级说明](../docs/platform-deployment.md)                                                                                                                         |
+| 源码环境升级 | `start.ps1`                                                              | 仅用于源码环境，按[升级说明](../docs/platform-deployment.md#源码环境升级)传入原项目和配置。已有业务数据先停写、备份和独立验证，再迁移                                                                                                                         |
 | CI制品下载         | `download-release.ps1`                                                   | 4 MiB有界分段，核对成功run、来源SHA及完整归档／清单摘要，不保存GitHub令牌                                                                                                                                                                      |
 | CI制品发布         | `release.ps1`                                                            | 不构建镜像；停写迁移、原字段及上传核对、独立恢复后开放；应用发布保留已就绪依赖及业务卷，V4要求MySQL／Redis与制品身份一致，依赖补丁升级步骤见[部署说明](../docs/platform-deployment.md#已采用-ci-制品的日常环境)                                |
 | CI制品导出         | `export-release.ps1`                                                     | CI末尾以V4清单导出已测试、扫描的Java／Web／MySQL／Redis四个镜像、四服务扫描证据、SBOM及来源；V1／V2两个应用镜像及V3三个镜像的历史验证格式仍保留                                                                                                |
@@ -39,6 +35,14 @@ GHCR 分发由 `.github/workflows/publish-images.yml` 手动触发，输入精�
 | 性能身份与历史夹具 | `prepare-performance.mjs`                                                | 核验隔离项目、端口及卷；`--lunch` 增加3名热店员工会话，`--grow-history --history-orders` 将同一夹具递增至最多20万笔合成历史；`--refresh-sessions --source <原私有会话> --output <新文件>` 校验并重新鉴权同30用户/3店员，保留历史，不测登录容量 |
 | 有限性能测量       | `measure-performance.mjs`                                                | 默认测量1／5／10／30客户端读取及30客户端混合交易；`PERF_SCENARIO=lunch` 测量30用户三波集中交易与历史／对账读取，操作说明见运维指南                                                                                                             |
 
+## 分发与专项验证
+
+`tool-download.ps1` 供 Trivy/age 共用，以 HTTP/1.1 访问同一 GitHub 资产的 `?download=1` 入口：仅对 HTTP 502/503/504 最多请求三次（每次 120 秒超时、间隔 2 秒），验证固定 SHA-256 后才发布工具归档；损坏的既有缓存不覆盖。真实本机 HTTP 回归入口为 `pwsh -NoProfile -File scripts/tests/test-tool-download.ps1`，不访问外部下载站点。
+
+开发静态图片回归：`node --test scripts/demo-images.test.mjs` 使用独立的 `127.0.0.1:15173/15174` 端口启动两端开发服务器，验证共享 SVG 的 GET、HEAD 与缺失资源行为，不访问后端。生产静态路由回归：`pwsh -NoProfile -File scripts/tests/test-production-static.ps1 -WebImage <已构建的Web镜像>` 使用随机本机端口和临时 Nginx 容器，不挂载业务数据，结束后退出并回收临时配置。
+
+GHCR 分发由 `.github/workflows/publish-images.yml` 手动触发，输入精确来源、成功 master run、清单摘要与版本。先创建与来源 Tag 对应的单个草稿，选择 `prepare_materials=true` 并填写其 `draft_release_id`，由 `prepare-release-materials.ps1` 校验完整 CI 制品并传输其中的 `runtime-sources.tar.gz` 和 `release-manifest.json`；此步骤不构建或推送镜像，不覆盖已有附件。核对其余许可材料并正式发布 Release 后，以同组输入及 `prepare_materials=false` 调用 `publish-images.ps1`，校验已发布 Release 与源码附件，拒绝覆盖已有镜像标签，再推广同一已测试镜像并拉回核对 config/diff IDs。`collect-image-sources.py` 使用 Python 3.11+，按实际应用镜像采集对应源码和通知；内容随 `runtime-sources.tar.gz` 交付。发布编排回归入口为 `scripts/tests/test-publish-images.ps1` 与 `scripts/tests/test-release-materials.ps1`。
+
 `isolated-target.mjs` 在 Playwright、`generate-contracts.mjs --fetch` 及 `check-websocket.mjs` 登录前要求显式提供隔离回环地址 `BASE_URL` 和口令 `ADMIN_PASSWORD`，见[隔离环境示例](../docs/development.md#docker-浏览器回归)。
 
 `docker-read.ps1` 为运维命令提供带超时的 Docker 读取。制品下载入口调用 `github-artifact-transfer.ps1` 分段传输，并校验完整制品。
@@ -48,4 +52,4 @@ PowerShell 回归测试与夹具集中在 [tests/](tests/)。例如，从项目�
 
 涉及写入的业务、迁移和浏览器验收应使用独立项目、端口与数据卷。[日常维护](../docs/operations.md)列出备份与检查命令；完整自动验证入口是 [GitHub Actions](../.github/workflows/verify.yml)。
 
-本机完整备份、离线镜像恢复包与自动备份保持停用，恢复指针为 `DISABLED_BY_USER`。当前仅保留工具与回执；人工发布时生成临时校验材料并更新 LATEST。成功后须由维护者按[部署保留策略](../docs/platform-deployment.md#本机保留策略)回收并恢复禁用标记，发布脚本不会自动完成清理。
+本机自动备份、恢复集与指针的状态统一见[本机保留策略](../docs/platform-deployment.md#本机保留策略)。发布脚本不会自动回收恢复材料。

@@ -8,7 +8,7 @@
 
 Java 包名为 `com.campuseats`，应用入口为 `CampusEatsApplication`。模块名称描述各自职责：`common` 放公共异常与摘要工具，`api` 放请求和响应类型，`server` 实现点餐、履约、账务与外部服务接入。
 
-命名整理没有改变现有数据库标识 `sky_take_out`、Flyway V1—V24 的内容或 Compose 业务卷；这些是既有数据和备份脚本使用的标识。升级时保留原数据，不需要改库名或重新初始化。历史发布回执和 `v1.0.0` 标签仍按当时的目录与 Maven 坐标记录。
+数据库沿用 `sky_take_out` 和原 Compose 业务卷。升级使用新增 Flyway 迁移，保留已有数据，详见[升级与恢复](platform-deployment.md)。
 
 | 目录                                                        | 职责与建议入口                                                                                                                     |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ Java 包名为 `com.campuseats`，应用入口为 `CampusEatsApplication`。模�
 | `campuseats-server/src/main/resources/`                            | 应用配置和 `db/migration/` 中的 Flyway 迁移                                                                                        |
 | `campuseats-server/src/test/`                                      | 集成测试、并发及边界测试，与生产代码分开                                                                                           |
 
-平台五类原控制器默认启用：`PlatformController`（目录发现）、`PlatformCheckoutController`、`PlatformFulfillmentController`、`PlatformAftersaleController`、`PlatformManagementController`；另有身份、支付、通知、存储及运维入口。旧交易控制器由 `campus.legacy-api=true` 条件启用，部分集成测试仍覆盖旧交易路径；账务 HTTP 入口与当前平台模式配套启用。`business/` 提供复用服务及旧接口实现，`platform/` 负责多校区流程。数据库变更使用新增 Flyway 迁移；V13—V17为业务能力追加，V18—V19补充余额对账索引，V20—V23增加生产接入及多实例数据，V24 补充期间流水汇总覆盖索引，V25 增加取餐点及消息与退款的关联字段。
+默认启用的五类平台控制器为 `PlatformController`（目录发现）、`PlatformCheckoutController`、`PlatformFulfillmentController`、`PlatformAftersaleController`、`PlatformManagementController`；另有身份、支付、通知、存储及运维入口。旧交易控制器由 `campus.legacy-api=true` 条件启用，部分集成测试仍覆盖旧交易路径；账务 HTTP 入口与当前平台模式配套启用。`business/` 提供复用服务及旧接口实现，`platform/` 负责多校区流程。当前迁移目标为 V25，包含取餐点及消息与退款的关联字段。
 
 控制器只协调 HTTP 与服务。`ArchitectureBoundaryTest` 检查控制器字段不直接依赖数据库、JDBC 与 Mapper，并检查扫描到的 `@Service` 字段和方法签名不依赖 `web`。订单事件经 `PlatformOrderEvents` 在当前业务事务内写入 Outbox、同步阶段并发布消息。配额、金额和退款算法继续复用现有服务。
 
@@ -63,13 +63,13 @@ Java 包名为 `com.campuseats`，应用入口为 `CampusEatsApplication`。模�
 | 模拟账务     | `CheckoutService / PlatformJobs → LedgerService` 成功落账；`FinanceService` 读取期初、冻结已结束日并对账，后续退款不改旧账单                      |
 | 集合分页     | `CollectionPages / CursorPages / DiscoveryCursor`；签名范围绑定身份与筛选，前端两端 `paged-list.ts` 隔离旧账号、旧筛选响应                        |
 
-管理端新增 `Users.vue`、`ServiceOperations.vue`、`Inbox.vue`、`Finance.vue`。订单的用户、商家和配送响应分开；配送完成、取消或改派后的字段与访问权限由服务端投影控制，验证时覆盖这三种状态。抢单楼栋使用下单快照，楼栋改名后不回查新名称覆盖它。
+管理端对应页面包括 `Users.vue`、`ServiceOperations.vue`、`Inbox.vue`、`Finance.vue`。订单的用户、商家和配送响应分开；配送完成、取消或改派后的字段与访问权限由服务端投影控制，验证时覆盖这三种状态。抢单楼栋使用下单快照，楼栋改名后不回查新名称覆盖它。
 
 服务时限默认10／30／15／15／60／120分钟，保存在阶段开始时；策略修改不追溯改变在途订单。不可用配送员的任务可以由平台改派，取餐前撤回分配后应解除对应异常。超时本身不自动退款或取消。期初快照只表达升级时已有的支付与退款余额，不伪造历史流水；流水与冻结日结继续保留整数分、来源防重和负净额。
 
 ## 本地构建与前端开发
 
-首次 Docker 体验需要 Git、PowerShell 7、Docker 与 Compose，无需宿主 Java/Node。宿主开发按组件安装 Java 21、Maven 3.9.9 或 Node.js 24.22.3，使用 lockfile 安装前端依赖。本轮宿主 Java 的实际验证环境是 Windows、Java 21、PowerShell 7.6.9；Linux 宿主 Java、macOS 和其他架构未逐项验证。
+首次 Docker 体验需要 Git、PowerShell 7、Docker 与 Compose，无需宿主 Java/Node。宿主开发按组件安装 Java 21、Maven 3.9.9 或 Node.js 24.22.3，使用 lockfile 安装前端依赖。此前宿主 Java 的实际验证环境是 Windows、Java 21、PowerShell 7.6.9；Linux 宿主 Java、macOS 和其他架构未逐项验证。
 
 <a id="host-source"></a>
 
@@ -220,7 +220,7 @@ try {
 1. 构建后将 `frontend/client/dist/build/mp-weixin/` 导入微信开发者工具。
 2. 本机工具预览与正式发布的要求不同。生产构建按[小程序接入步骤](production-readiness.md#小程序生产构建)设置进程环境中的 `WECHAT_APPID` / `PUBLIC_BASE_URL`，运行 `build:mp-weixin:production`，不手改生成目录或源 manifest。
 3. 在微信后台配置 request、uploadFile、downloadFile 合法域名，导入与该次 AppID/API 源匹配的构建产物；开发联调仍可使用被忽略的 `frontend/client/.env.local`。
-4. 微信登录所需 `WECHAT_APPID`、`WECHAT_SECRET` 仅配置在后端本机环境，Secret 不进入前端或 Git。
+4. 后端登录配置的 `WECHAT_APPID` 必须与小程序构建使用的 AppID 一致。`WECHAT_SECRET` 只配置在后端，禁止写入前端、构建产物或 Git。
 
 H5 默认使用同源 API。默认演示使用模拟支付；生产使用独立微信支付流程，前端只展示服务端确认的结果。微信登录、付款和订阅消息按[接入指南](production-readiness.md)在真机验收。
 
@@ -228,7 +228,7 @@ H5 默认使用同源 API。默认演示使用模拟支付；生产使用独立�
 
 根目录保留 Maven、Docker、Git 和编辑器需要默认发现的入口配置；部署文件与运维配置模板集中在 `deploy/`，应用配置及前端构建配置留在所属模块，见[部署配置导航](../deploy/README.md)。不将所有配置搬入统一目录后再为每个工具补路径。
 
-`target/`、`node_modules/`、`dist/` 和浏览器报告由工具生成，受 Git 忽略。本机证据目录由[当前版本记录](verification/current.md)列明，制品发布记录绑定提交与 CI run。备份停用状态、临时材料回收及配置、工具、业务数据保留规则统一见[本机保留策略](platform-deployment.md#本机保留策略)。
+`target/`、`node_modules/`、`dist/` 和浏览器报告由工具生成，受 Git 忽略。[当前版本记录](verification/current.md)按应用提交和 CI 运行记录区分验收结果。自动备份与恢复集状态、临时材料回收及配置、工具、业务数据保留规则统一见[本机保留策略](platform-deployment.md#本机保留策略)。
 
 本地只验证改动直接影响的模块或流程；提交后以该提交的 GitHub Actions 结论为准。写入测试使用 Testcontainers 或独立 Compose 凭据、端口、镜像及数据卷，不指向日常数据库。修改数据库时，既保留历史迁移的固定目标测试，也在升级测试里按原列比对旧记录，另行核对新阶段、消息和期初记录，将旧字段一致性与新增业务数据分别核对。
 

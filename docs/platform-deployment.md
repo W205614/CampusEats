@@ -1,6 +1,6 @@
 # 多校区版本部署与恢复
 
-本文包含首次镜像部署与已有数据环境的升级、恢复。启动路线见[项目首页](../README.md)，前端开发和微信小程序配置见[开发指南](development.md)。首次部署使用同一正式版本的 Compose、Dockerfile、配置示例和安全配置工具。
+首次部署选 [GHCR 镜像](#ghcr-start)或[本地源码构建](#source-start)。已有环境按原部署方式选择 [CI 制品升级](#已采用-ci-制品的日常环境)或[源码环境升级](#源码环境升级)。启动路线见[项目首页](../README.md)，前端开发和微信小程序配置见[开发指南](development.md)。首次部署使用同一正式版本的 Compose、Dockerfile、配置示例和安全配置工具。
 
 <a id="ghcr-start"></a>
 
@@ -33,17 +33,42 @@ $random = $null
 
 然后执行首页[拉取预构建应用镜像](../README.md#拉取预构建应用镜像)的依赖构建、应用拉取及四服务启动命令。不要对这个镜像环境调用会重新构建应用的 `start.ps1`。MySQL/Redis 的本地镜像标签与默认源码环境分开；它们需要按当前 Dockerfile 下载固定基础镜像与安全补丁，不能用任意同名第三方镜像替代。
 
-Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](../README.md#从源码构建-docker-镜像)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.2.0 验收记录](verification/current.md#v120--跨店点餐与角色工作台)
+Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](#source-start)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.2.0 验收记录](verification/current.md#v120--跨店点餐与角色工作台)
 
 四服务健康后访问 `http://127.0.0.1:28104/` 和 `/admin/`。平台账号为 `admin`，初始口令在受保护配置的 `DEMO_ADMIN_PASSWORD` 中；本路线不生成 `demo-credentials.txt`，不要将环境文件或凭据截图提交。重启继续使用原配置，不重新生成数据库口令。其他 demo 员工的首次密码与改密要求见[演示账号](operations.md#演示账号)。
 
 端口冲突时先更改这个独立配置的 `WEB_PORT`，并同步 `ALLOWED_ORIGINS`；不要停止其他项目。健康检查、日志和停止命令集中在首页。停止保留三个持久卷；删除卷可能丢失数据。
 
+<a id="source-start"></a>
+
+## 首次从源码构建
+
+在全新克隆中准备以下配置。已有 `.env` 请保留，后续使用原项目名与配置。确认端口 `28105` 和项目名 `campuseats-source-demo` 可用后执行：
+
+```powershell
+. ./scripts/secure-files.ps1
+if (Test-Path -LiteralPath .env) { throw '配置已存在，请继续使用原配置。' }
+$sourceConfig = (Get-Content .env.example -Raw).Replace('WEB_PORT=18083', 'WEB_PORT=28105').Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28105,http://127.0.0.1:28105')
+$sourceConfig = $sourceConfig.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:source-demo').Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:source-demo')
+$sourceConfig += "`nSERVER_IMAGE=campuseats-server:source-demo`nWEB_IMAGE=campuseats-web:source-demo`n"
+foreach ($purpose in @('root-password', 'app-password', 'redis-password', 'admin-signing-key', 'demo-password')) {
+  $random = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+  $sourceConfig = $sourceConfig.Replace("replace-with-random-$purpose", $random)
+}
+Write-SecureTextFile -Path (Join-Path $PWD '.env') -Content $sourceConfig
+$sourceConfig = $null
+$random = $null
+```
+
+此配置使用独立项目名、端口、镜像标签和数据卷，可以与维护者的 `campuseats-v1` 日常部署并存。更换端口时同时更新 `WEB_PORT` 和 `ALLOWED_ORIGINS`。
+
+配置完成后，按首页[从源码构建 Docker 镜像](../README.md#从源码构建-docker-镜像)启动四个服务。后续升级继续指定 `campuseats-source-demo` 和原环境文件，见[源码环境升级](#源码环境升级)。
+
 ## 本机保留策略
 
-维护者本机采用单机、单实例演示部署，自动备份保持停用。人工升级期间保留已独立验证的临时恢复资料，`.local/backups/LATEST.json` 和 `LATEST.txt` 指向升级后的恢复集。历史校验元数据不能代替完整负载，当前镜像、业务卷、上传文件及必要配置继续保留。这是维护者本机的保留约定，其他部署应自行制定并验证备份策略。
+维护者本机使用单实例演示，自动备份停用。v1.2.0 升级后保留一套已独立验证的恢复集，`.local/backups/LATEST.json` 与 `LATEST.txt` 都指向该集。旧版本的离线回退材料已清退。恢复到旧版还需匹配的旧数据库、上传文件和镜像，仅有校验记录无法回退。其他部署应自行制定并验证备份策略。
 
-使用 `release.ps1` 升级本机日常部署时，脚本会生成临时备份、独立验证恢复并更新 `LATEST`。验证通过后，在维护回执中登记临时恢复材料。回收清单和指针调整获确认后，按确认范围将材料移入 Windows 回收站，并将 `LATEST` 恢复为 `DISABLED_BY_USER` 标记。升级失败时保留现场和处理该次失败所需材料。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
+`release.ps1` 在升级时创建临时备份、独立验证恢复并更新 `LATEST`。失败时保留现场。成功后核对恢复集、当前部署和保留清单，经维护者确认后才回收指定材料或调整指针。脚本不会自动清理。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
 
 ## 已采用 CI 制品的日常环境
 
@@ -78,7 +103,17 @@ pwsh -NoProfile -File ./scripts/release.ps1 -BundleDirectory '.local/releases/do
 
 发布验证使用的临时恢复材料须配套包含已验证数据库／上传／配置、匹配的应用制品与所需镜像，记录摘要及来源，并保留该次发布所需的实际文件。发布完成前及回收清单获确认前，临时恢复集保存在受保护的本机目录。回收后保留验收记录。
 
-## 首次本机部署与尚未采用制品的源码环境
+## 源码环境升级
+
+仅适用于已从源码构建的环境。首次部署见[源码路线配置](#source-start)。GHCR 演示和已采用 CI 制品的环境不要执行 `start.ps1`。升级前核对原项目名、环境文件和持久卷，准备好 Java 21、Maven 和 Docker。脚本默认会运行后端验证。
+
+首页源码路线在项目根目录的 PowerShell 7 中使用以下命令。若最初部署选用了其他名称或配置，替换为原值。省略参数会选中 `campuseats-v1` 与根目录 `.env`。
+
+```powershell
+pwsh -NoProfile -File ./scripts/start.ps1 -ProjectName campuseats-source-demo -EnvFile .env
+```
+
+升级前提及执行顺序如下。
 
 1. 完成后端、前端、接口契约和独立容器验收；日常数据不用于写入式测试。
 2. 保留当前运行容器对应的应用和 Web 镜像。运行 `scripts/start.ps1` 会先构建，构建失败不会停止旧应用。
@@ -88,7 +123,7 @@ pwsh -NoProfile -File ./scripts/release.ps1 -BundleDirectory '.local/releases/do
 6. 启动新版，Flyway执行尚未执行的迁移。V13—V17追加本地凭据、履约运营、持久消息、模拟账务与集合索引；V18—V19增加余额对账索引，V20—V23增加支付、身份通知、文件元数据及多实例协调，V24 补充期间流水覆盖索引，V25 为店铺和订单新增取餐点字段，并为消息新增退款关联字段。历史迁移不修改，原字段保持，历史模拟交易明确标记 `MOCK`，不伪造渠道记录。缺失阶段从升级时开始计时，历史金额保存为期初。
 7. 健康与冒烟检查通过后开放访问。如果本次升级包含 V5，既有员工会话会在该迁移中撤销，员工需重新登录。
 
-新部署使用同一个 Compose 项目及持久卷。不要修改任何已经执行的迁移（以数据库 `flyway_schema_history` 为准），后续变更继续新增迁移；不能清空数据库或删除原卷代替升级。
+已有部署升级时沿用原 Compose 项目及持久卷。不要修改任何已经执行的迁移（以数据库 `flyway_schema_history` 为准），后续变更继续新增迁移；不能清空数据库或删除原卷代替升级。
 
 ## 独立验收
 

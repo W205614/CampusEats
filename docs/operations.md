@@ -2,6 +2,8 @@
 
 以下命令均在项目根目录的 PowerShell 7 执行；初次部署见[项目首页](../README.md)，脚本用途见[脚本导航](../scripts/README.md)。
 
+[启停与排障](#日常启停与排障) · [检查与备份](#检查与备份) · [运行边界](#运行边界) · [缓存与限流](#缓存与限流) · [隔离性能测量](#有限性能测量)
+
 ## 演示账号
 
 全新演示库创建两个校区，每个校区有两家店。下列新员工的初始口令统一来自各路线配置中的 `DEMO_ADMIN_PASSWORD`。维护者若对默认项目 `campuseats-v1` 使用 `start.ps1`，脚本还会生成受保护的 `.local/demo-credentials.txt`。已有员工继续使用各自当前密码。配置和凭据只在本机保存。
@@ -24,35 +26,73 @@
 | `18083` 端口被占用                             | 修改 `.env` 的 `WEB_PORT` 和 `ALLOWED_ORIGINS`，按[部署说明](platform-deployment.md)应用配置，使用新端口访问                                                 |
 | 店铺休息中，无法下单                           | 在工作台检查对应店铺的接单开关、营业时段和商品配额；新增店铺默认关闭接单                                                                                     |
 | 手机打不开页面                                 | 默认只监听本机 `127.0.0.1`，请先用部署电脑的浏览器体验                                                                                                       |
-| 启动失败或页面无法访问                         | 在项目根目录查看 `docker compose ps -a` 和下方日志；按需停止的容器需先启动                                                                                   |
-| `start.ps1` 提示当前环境已采用 CI 制品         | 日常启停使用下方命令；升级使用 `download-release.ps1`、`release.ps1`，按[CI 制品发布说明](platform-deployment.md#已采用-ci-制品的日常环境)核对来源和依赖镜像 |
+| 启动失败或页面无法访问                         | 按下方项目参数查看服务状态和日志；按需停止的容器需先启动                                                                                   |
+| `start.ps1` 提示当前环境已采用 CI 制品         | 日常启停使用下方对应项目参数；升级使用 `download-release.ps1`、`release.ps1`，按[CI 制品发布说明](platform-deployment.md#已采用-ci-制品的日常环境)核对来源和依赖镜像 |
 | 服务已启动，`ops-check.ps1` 提示无近期验证备份 | 检查是否存在符合时限的独立验证备份。该项会返回非零，其他 `issues` 逐项核对。 |
 
-以下命令用于维护者本机的 `campuseats-v1` 环境，从项目根目录执行。新用户按首页相应路线保留 `--env-file` 和 `-p` 参数。
+先从下表复制对应路线的参数，替换示例中的项目名和环境文件。自定义部署使用原值。Compose 命令使用 `-p` 和 `--env-file`，PowerShell 脚本使用 `-ProjectName` 和 `-EnvFile`。
+
+| 环境及默认端口 | Compose 参数 | 运维脚本参数 |
+| --- | --- | --- |
+| GHCR 演示 28104 | `-p campuseats-ghcr-demo --env-file .local/ghcr-demo/demo.env` | `-ProjectName campuseats-ghcr-demo -EnvFile .local/ghcr-demo/demo.env` |
+| 源码演示 28105 | `-p campuseats-source-demo --env-file .env` | `-ProjectName campuseats-source-demo -EnvFile .env` |
+| 维护者日常 18083 | `-p campuseats-v1 --env-file .env` | `-ProjectName campuseats-v1 -EnvFile .env` |
+
+下面以 GHCR 演示为例。先核对 `ps -a` 中的容器与端口，按需执行停止或启动命令。
 
 ```powershell
-# 查看全部容器，包括已停止的服务
-docker compose ps -a
+$composeArgs = @('compose', '-p', 'campuseats-ghcr-demo', '--env-file', '.local/ghcr-demo/demo.env')
+docker @composeArgs ps -a
+docker @composeArgs logs --tail=100 server web
 
-# 查看最近的日志
-docker compose logs --tail=100 server web
-
-# 暂停服务，给数据库留出退出时间，保留数据
-docker compose stop --timeout 60
+# 暂停服务，保留数据
+docker @composeArgs stop --timeout 60
 
 # 再次启动已有容器，沿用原镜像和配置
-docker compose start --wait --wait-timeout 300
+docker @composeArgs start --wait --wait-timeout 300
 ```
 
 以上是日常启停命令，不用于构建新版本或应用配置修改。数据库、Redis 和上传文件使用三个 Docker 持久卷保存。不要使用 `docker compose down -v` 停止日常环境，该命令会删除数据卷。
+
+## 检查与备份
+
+以下命令以 GHCR 演示为例。**请先按[环境参数表](#日常启停与排障)核对项目和配置**。省略两个参数时脚本默认操作 `campuseats-v1` 和根目录 `.env`，不会继承上面的 `$composeArgs`。
+
+只读检查会查看任务进度、积压、图片、磁盘和最近 48 小时内独立验证的备份。符合时限的临时备份也计入检查。缺少合格备份时返回非零并报告 `No recent independently verified backup`，还需逐项核对其他 `issues`。自动备份与恢复指针的状态见[本机保留策略](platform-deployment.md#本机保留策略)。
+
+```powershell
+pwsh -NoProfile -File ./scripts/ops-check.ps1 -ProjectName campuseats-ghcr-demo -EnvFile .local/ghcr-demo/demo.env
+```
+
+**仅在计划备份时执行下一条命令。** 它会暂停目标项目正在运行的 Web 和 Java 服务，备份并独立验证恢复，然后恢复原运行状态。
+
+```powershell
+pwsh -NoProfile -File ./scripts/safe-backup.ps1 -ProjectName campuseats-ghcr-demo -EnvFile .local/ghcr-demo/demo.env
+```
+
+备份会产生短暂维护窗口，成功后在 `.local/backups/` 对应目录生成 `verified.json`；失败不会生成成功标记。检查备份时验证标记、清单及文件是否齐全，重新验证文件哈希和数据库恢复使用 `restore-check.ps1`。
+
+### 履约与任务排障
+
+平台管理员可在订单工作台对已分配或配送中的配送订单改派，取餐后需确认已安排实际交接；已备餐或配送中的订单无法继续履约时，可填写原因执行「异常取消并退款」。取消复用模拟退款任务，不回补已消耗库存、不自动退券、不影响同一合单其他店铺；已有售后或退款预占须先处理。两项操作均校验版本并记录审计，普通用户和商家没有这些平台权限。
+
+后台失败按记录隔离，超时订单轮转扫描，持续失败记录不会固定挡住后续订单。运维检查读取仅容器内部访问的 `/actuator/health/operations`：普通任务超过120秒、指标超过60秒、维护超过12分钟未完成一轮即异常；首次执行使用同样宽限期，执行失败立即可见。此健康组不影响容器readiness，也没有通过Nginx公开。检查还报告逾期待处理任务、无有效配送员的在途订单、配送超时、配送阶段快照缺失、缺失图片及文件扫描失败；未知结果不会记为零。平台订单按配送阶段开始时保存的 `order_stage.deadline_at` 判定超时。仅缺少 `checkout_id` 的兼容订单使用固定 60 分钟，详见[服务时限与人员交接](platform-architecture.md#服务时限与人员交接)。每个Docker读取命令最多15秒，内部HTTP检查最多5秒。
+
+后台任务关闭时检查默认失败；仅在刻意关闭任务的隔离验收环境中，才给上面的检查命令追加 `-AllowTasksDisabled`。检查不自动修复订单、重试退款或删除文件。上述超时和批量参数用于限制单轮资源消耗。
+
+升级已有数据库前，按[部署与恢复](platform-deployment.md)选择对应流程，保留原数据卷并验证备份。
+
+系统定时任务、异机备份和外部告警默认关闭。需要启用时，通过下方的一次性运维入口配置实际副本目标和通知渠道，并验证恢复及告警送达。默认演示的 `PaymentGateway` 仍为模拟渠道；生产已提供独立的持久支付、微信验签、查询关单、异步退款及渠道对账流程，按[生产接入](production-readiness.md)配置和真实验收。
+
+对外部署前配置独立用户身份、关闭共享演示登录、启用 HTTPS 与异机备份；真实收费使用生产微信渠道。
+
+平台介入入口按“商家拒绝或48小时未处理”的规则显示，支付与退款继续使用模拟实现。当前源码测试与日常部署核验的范围见[当前版本验证与维护记录](verification/current.md)；完整角色回归以最终提交的 CI 结果为准。
 
 ## 运行边界
 
 店长在员工工作台的「营业配置」填写取餐点，再开放自取演示。用一次模拟报价确认学生能在付款前看到校区、店铺和窗口。旧订单继续展示提交时保存的取餐点。自取超时后，订单页可以跳转到已配置的运营方联系方式。对外试用应使用校方服务台或店铺对公渠道，并由值班人员凭订单号接手。
 
 需要临时停业时，店长关闭接单，用户无法继续创建该店的新结算。存量待支付、已付款履约和售后继续按各自状态处理。涉及真实资金的暂停与恢复按[生产部署](production-deployment.md)执行。
-
-本机保持单机演示，自动备份保持停用，恢复指针为 `DISABLED_BY_USER`。发布时经独立验证的临时恢复材料按维护回执留存。只读运维检查会查找符合时限的独立验证备份，近期合格的临时备份也计入检查。缺少合格备份时，检查会报告 `No recent independently verified backup` 并返回非零。发布时的恢复校验与回收规则见[部署说明](platform-deployment.md#本机保留策略)。
 
 菜单的目录、口味和套餐组成按店批量读取，库存和活动价实时批量查询。下单、支付退款仍保留幂等与事务保护。容量测量与资源条件见[当前版本记录](verification/current.md)。
 
@@ -69,17 +109,21 @@ docker compose start --wait --wait-timeout 300
 
 上传阈值可在 `.env` 中设置 `UPLOAD_CONCURRENCY`（默认1，最多4）、`UPLOAD_QUOTA_BYTES` 和 `UPLOAD_MIN_FREE_BYTES`。上传繁忙返回 `503 UPLOAD_BUSY`，空间不足返回 `507 UPLOAD_STORAGE_FULL`；配置变更后需重建相应容器。
 
+### 缓存与限流
+
 公开搜索（包括分页）按来源IP默认每分钟1200次，其余公开校区、楼栋、店铺、目录和评价读取合计3000次，可用 `SEARCH_REQUESTS_PER_MINUTE`、`CATALOG_REQUESTS_PER_MINUTE` 配置。登录保留20次/IP/分钟与10次/账号/分钟，订单写操作保留30次/身份/分钟。429返回 `Retry-After: 60`，客户端等待后重新申请，服务端按当时额度判定。代理清除外来Forwarded与X-Forwarded信息后仅写入可信来源；不要将Java端口直接暴露给不受信任客户端。Redis不可用时使用有容量上限的进程内限流。
 
 所有限流请求先经过本地10000键容量的固定窗口闸门，再使用Redis计数；Redis缓存淘汰、故障或主动绕过不会放宽本进程预算。进程重启会重建本地窗口，仍需正常Redis计数共同保护；跨实例计数依赖 Redis。限流和菜单Redis操作共用最多4个在途命令；调用失败后短路5秒，再只允许一个恢复探测，后续健康调用恢复正常。首次故障调用会等待 Redis 超时，后续调用受短路保护。
 
-菜单缓存以进程epoch和256条带代际校验，旧进程缓存、提交前的旧回填不会被新代际请求采用。商品事务提交后仅推进本地代际，持久通知任务异步删除Redis键，商家响应不再等待菜单读取锁或Redis删除；任务稍后删除新缓存只会触发重新加载，不影响数据库结果。保留单键合并、最多8个回源任务、1.5秒协调等待和独立结果副本。
+菜单缓存以进程epoch和256条带代际校验，旧进程缓存、提交前的旧回填不会被新代际请求采用。商品事务提交后仅推进本地代际，持久通知任务异步删除Redis键，商家响应不再等待菜单读取锁或Redis删除；任务稍后删除新缓存只会触发重新加载，不影响数据库结果。同键请求合并回源，最多 8 个加载任务，协调等待上限 1.5 秒，繁忙时返回 `503 MENU_BUSY`。每次请求获得独立结果副本，数据库执行仍受数据库超时限制。
 
 每店最多500个菜品和套餐（含停售项），菜品最多20组口味，套餐最多50项组成；已有商品仍可编辑。历史超限的整店菜单返回409 `CATALOG_LIMIT`，历史数据保留，由维护者在停写并备份后整理。V11新增菜品和套餐的 `(store_id,status,id)` 有序索引，搜索以商品表驱动，保持可见性、分类和营业筛选；各分支先取有序的每页数量加1条，合并候选最多402条。广泛匹配可按索引早停，字面子串低命中或无命中仍可能扫描较多数据，扫描成本随匹配率和数据量变化。
 
+### 文件与接口限制
+
 私有举证默认全局4、每账号2个并发读取，每账号120次/分钟，可用 `EVIDENCE_READ_CONCURRENCY`、`EVIDENCE_READ_ACCOUNT_CONCURRENCY`、`EVIDENCE_READS_PER_MINUTE` 配置；全局上限可设1—32，每账号并发不得高于全局。鉴权后检查文件再开始PNG响应，固定16KiB缓冲；断线会释放文件和名额。503 `EVIDENCE_BUSY` 表示稍后重试，429表示账号预算耗尽，403表示权限拒绝；不自动重放请求，工作台允许手动重试。响应保持 `no-store`，不转为公开图片。
 
-菜单同键并发请求合并回源，全局最多8个加载任务，协调等待最多1.5秒，繁忙返回 `503 MENU_BUSY`；数据库执行本身仍服从数据库超时。缓存失效推进代际，旧回填即使晚到也不被新代际读取，每请求获得独立结果副本。维护清理数量与预算耗尽通过 `campus.maintenance.deleted`、`campus.maintenance.budget.exhausted` 和 `campus.maintenance.budget.exhaustions` 指标观察。
+维护清理数量与预算耗尽通过 `campus.maintenance.deleted`、`campus.maintenance.budget.exhausted` 和 `campus.maintenance.budget.exhaustions` 指标观察。
 
 V10新增 `mock_refund_receipt`，只保存模拟退款网关凭据；它与业务落账使用独立事务，进程丢失后按业务键重试仍复用回执，内容不同返回冲突。历史成功退款不会重做。该表随现有全表备份恢复，不自动清理金融业务记录。员工实时连接仍最多100个、每账号2个，通知是提示，订单查询负责补偿。
 
@@ -91,40 +135,25 @@ V10新增 `mock_refund_receipt`，只保存模拟退款网关凭据；它与业�
 
 默认 LOCAL 演示的上传空间通过单实例进程内账本记录，包含公开图片、`.private` 举证和 `.tmp` 临时文件；公开文件数量单独计数。首次使用完整扫描，后续写入、移动和失败回滚同步更新；距上次校准60秒后的首次上传、接近容量／数量上限或用量不确定时重新扫描。每次上传与发布仍检查真实磁盘剩余空间，无法确认用量时不允许继续发布。重启后重新建立账本，不创建定时任务，也不自动清理文件。上传卷应由应用独占写入；停写后才能恢复或手工增删文件，容器外变动不保证即时识别。生产多实例使用 COS、共享数据库元数据和上传预算，不共享本地上传目录，见[文件存储](storage-integration.md)。
 
-```powershell
-# 一次性维护检查：任务推进、积压、图片完整性、磁盘和最近48小时内验证备份
-pwsh -NoProfile -File ./scripts/ops-check.ps1
-
-# 安全备份：暂停写入，备份并独立恢复验证，然后恢复服务原来的运行状态
-pwsh -NoProfile -File ./scripts/safe-backup.ps1
-```
-
-检查发现异常会返回非零退出码。首次没有验证备份时会提示；只读检查不会替你创建备份或清理文件。备份会产生短暂维护窗口，成功后在 `.local/backups/` 对应目录生成 `verified.json`；失败不会生成成功标记。检查备份时验证标记、清单及文件是否齐全，重新验证文件哈希和数据库恢复使用 `restore-check.ps1`。
-
-平台管理员可在订单工作台对已分配或配送中的配送订单改派，取餐后需确认已安排实际交接；已备餐或配送中的订单无法继续履约时，可填写原因执行「异常取消并退款」。取消复用模拟退款任务，不回补已消耗库存、不自动退券、不影响同一合单其他店铺；已有售后或退款预占须先处理。两项操作均校验版本并记录审计，普通用户和商家没有这些平台权限。
-
-后台失败按记录隔离，超时订单轮转扫描，持续失败记录不会固定挡住后续订单。运维检查读取仅容器内部访问的 `/actuator/health/operations`：普通任务超过120秒、指标超过60秒、维护超过12分钟未完成一轮即异常；首次执行使用同样宽限期，执行失败立即可见。此健康组不影响容器readiness，也没有通过Nginx公开。检查还报告逾期待处理任务、无有效配送员的在途订单、配送超过60分钟、缺失图片及文件扫描失败；未知结果不会记为零。每个Docker读取命令最多15秒，内部HTTP检查最多5秒。
-
-后台任务关闭时检查默认失败；仅在刻意关闭任务的隔离验收环境使用 `./scripts/ops-check.ps1 -AllowTasksDisabled`。检查不自动修复订单、重试退款或删除文件。上述超时和批量参数用于限制单轮资源消耗。
-
-升级会先保留旧镜像、构建源码，再检查已停止或运行中的数据库。有旧数据时先暂停写入，完成备份与独立恢复检查，再执行迁移；有业务表但无 Flyway 历史时自动升级会停止。保留原数据卷，回滚需匹配数据库和文件备份。
-
-系统定时任务、异机备份和外部告警默认关闭。需要启用时，通过下方的一次性运维入口配置实际副本目标和通知渠道，并验证恢复及告警送达。默认演示的 `PaymentGateway` 仍为模拟渠道；生产已提供独立的持久支付、微信验签、查询关单、异步退款及渠道对账流程，按[生产接入](production-readiness.md)配置和真实验收。
-
-对外部署前配置独立用户身份、关闭共享演示登录、启用 HTTPS 与异机备份；真实收费使用生产微信渠道。
-
-平台介入入口按“商家拒绝或48小时未处理”的规则显示，支付与退款继续使用模拟实现。当前源码测试与日常部署核验的范围见[当前版本验证与维护记录](verification/current.md)；完整角色回归以最终提交的 CI 结果为准。
-
 ## 可配置的一次性运维入口
 
+先按[环境参数表](#日常启停与排障)选择项目。下面以 GHCR 演示为例，首次使用时从模板创建独立配置，填写实际副本与告警参数。保留已有配置。
+
 ```powershell
-Copy-Item ./deploy/ops-config.example.json ./.local/ops-config.json
-pwsh -NoProfile -File ./scripts/ops-run.ps1 -Action Check
-# 有意执行备份时才会暂停业务写入
-pwsh -NoProfile -File ./scripts/ops-run.ps1 -Action Backup
+if (!(Test-Path .local/ghcr-demo/ops-config.json)) {
+  Copy-Item ./deploy/ops-config.example.json .local/ghcr-demo/ops-config.json
+}
 ```
 
-`Check` 仅检查并更新本机运维状态，不创建备份、不停止容器；`Backup` 调用原有安全备份与独立恢复流程，再按配置复制。升级、备份和运维入口共用项目锁，同一项目重复运行会失败，不会相互恢复错误的运行状态。不同项目有独立的锁。
+配置完成后执行检查。已配置告警接收端时，检查可能发送状态变化通知。
+
+```powershell
+pwsh -NoProfile -File ./scripts/ops-run.ps1 -Action Check -ProjectName campuseats-ghcr-demo -EnvFile .local/ghcr-demo/demo.env -ConfigFile .local/ghcr-demo/ops-config.json
+```
+
+仅在维护窗口内需要备份及复制时，将同一命令的 `-Action Check` 改为 `-Action Backup`。
+
+`Check` 检查并更新本机运维状态，不创建备份、不停止容器；`Backup` 调用原有安全备份与独立恢复流程，再按配置复制。升级、备份和运维入口共用项目锁，同一项目重复运行会失败，不会相互恢复错误的运行状态。不同项目有独立的锁。
 
 配置文件字段：`schemaVersion` 固定为1；`replicaDirectory` 为受控文件系统目录，`replicaRecipient` 为age接收公钥；`alertWebhookUrl` 为通用 HTTP POST 接收地址；默认 `alertTimeoutSeconds=5`、`alertMaxAttempts=2`，允许范围分别为1—10秒、1—3次。缺少配置会明确报告未接入并返回非零，不会自动寻找外部服务。配置中的地址可能包含密钥，应仅保存在 `.local` 并限制访问。
 
@@ -211,4 +240,4 @@ docker compose --env-file .local/verification/lunch-capacity-20261031/perf.env `
   -p campuseats-perf-lunch-20261031 stop -t 60
 ```
 
-历史数据仅在核验归属的隔离库生成：分布于过去90天，80%集中在热店，包含已完成自取订单、明细、支付流水、模拟支付凭据及已消耗配额。30个账号集中历史订单以测试读取成本，SQL 夹具与本轮 HTTP 成功交易分别计数。增长只增加数据，不删除或复制日常数据，不创建备份、不启用调度。容量结果及当前保留目录见[当前版本记录](verification/current.md)。
+历史数据仅在核验归属的隔离库生成：分布于过去90天，80%集中在热店，包含已完成自取订单、明细、支付流水、模拟支付凭据及已消耗配额。30个账号集中历史订单以测试读取成本，SQL 夹具与本轮 HTTP 成功交易分别计数。增长只增加数据，不删除或复制日常数据，不创建备份、不启用调度。历史容量结果及适用范围见[当前版本记录](verification/current.md)。

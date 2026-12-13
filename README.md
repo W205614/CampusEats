@@ -45,7 +45,7 @@ flowchart LR
 
 ## 前置条件
 
-安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像平台为 `linux/amd64`，本地演示使用 Windows Docker Desktop / WSL2，CI 运行于 Ubuntu 24.04。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v120--跨店点餐与角色工作台)
+安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像平台为 `linux/amd64`，本地演示使用 Windows Docker Desktop / WSL2，完整应用验证运行于 Ubuntu 24.04，另有 Windows 脚本检查。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v120--跨店点餐与角色工作台)
 
 | 路线 | 宿主依赖与入口 |
 | --- | --- |
@@ -62,30 +62,16 @@ git clone --depth 1 --branch v1.2.0 https://github.com/W205614/CampusEats.git
 cd CampusEats
 ```
 
-`v1.2.0` 固定应用源码、Compose 和依赖镜像配方。部署时从同版 Release 复制应用镜像摘要。已有数据环境请按升级流程保留原卷。[v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) · [升级与恢复](docs/platform-deployment.md)
+`v1.2.0` 固定应用源码、Compose 和依赖镜像配方。使用预构建应用镜像时，从同版 Release 复制镜像摘要。已有数据环境请按升级流程保留原卷。[v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) · [升级与恢复](docs/platform-deployment.md)
 
 默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
 
-**预构建镜像。** 按[镜像首次部署步骤](docs/platform-deployment.md#ghcr-start)生成随机凭据及 `.local/ghcr-demo/demo.env`，并填入两个应用镜像的不可变摘要。
+两条 Docker 路线任选一条。克隆标签后仍可沿用本页链接生成配置，标签内的源码路线配置位于当时的 README。再次启动沿用原配置与项目名。
 
-**源码 Docker 构建。** 在全新克隆中准备以下配置。已有 `.env` 请保留，后续使用原项目名与配置。确认端口 `28105` 和项目名 `campuseats-source-demo` 可用后执行：
-
-```powershell
-. ./scripts/secure-files.ps1
-if (Test-Path -LiteralPath .env) { throw '配置已存在，请继续使用原配置。' }
-$sourceConfig = (Get-Content .env.example -Raw).Replace('WEB_PORT=18083', 'WEB_PORT=28105').Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28105,http://127.0.0.1:28105')
-$sourceConfig = $sourceConfig.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:source-demo').Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:source-demo')
-$sourceConfig += "`nSERVER_IMAGE=campuseats-server:source-demo`nWEB_IMAGE=campuseats-web:source-demo`n"
-foreach ($purpose in @('root-password', 'app-password', 'redis-password', 'admin-signing-key', 'demo-password')) {
-  $random = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-  $sourceConfig = $sourceConfig.Replace("replace-with-random-$purpose", $random)
-}
-Write-SecureTextFile -Path (Join-Path $PWD '.env') -Content $sourceConfig
-$sourceConfig = $null
-$random = $null
-```
-
-此配置使用独立项目名、端口、镜像标签和数据卷，可以与维护者的 `campuseats-v1` 日常部署并存。更换端口时同时更新 `WEB_PORT` 和 `ALLOWED_ORIGINS`。
+| 用途 | 首次配置 | 接下来 |
+| --- | --- | --- |
+| 直接体验，推荐 | [填写两个应用镜像摘要，生成 `.local/ghcr-demo/demo.env`](docs/platform-deployment.md#ghcr-start) | [拉取应用镜像并启动](#拉取预构建应用镜像) |
+| 修改源码后构建 | [生成独立的 `.env`](docs/platform-deployment.md#source-start) | [构建四服务并启动](#从源码构建-docker-镜像) |
 
 ## 启动
 
@@ -98,8 +84,6 @@ docker @composeArgs pull server web
 docker @composeArgs up -d --no-build --wait --wait-timeout 300
 ```
 
-首次启动时，Java 通过 Flyway 初始化数据库和演示资料。
-
 | 项目发布的应用镜像 | 已验证平台与职责 |
 | --- | --- |
 | `ghcr.io/w205614/campuseats-server:v1.2.0` | `linux/amd64`，Java 服务 |
@@ -111,7 +95,7 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 
 ### 从源码构建 Docker 镜像
 
-使用上面准备的 `.env`：
+使用[源码路线配置](docs/platform-deployment.md#source-start)生成的 `.env`。
 
 ```powershell
 $composeArgs = @('compose', '--env-file', '.env', '-p', 'campuseats-source-demo')
@@ -170,7 +154,7 @@ docker @composeArgs stop --timeout 60
 
 ## 首次使用
 
-以下为全新数据库的演示模式，访问地址取决于所选路线。
+全新演示库首次启动时，Flyway 执行数据库迁移，随后 `DemoSeed` 和 `PlatformDemoSeed` 创建演示员工、店铺和餐品。按所选路线打开用户端和工作台，完成一笔自取订单。
 
 1. 使用平台账号 `admin` 登录员工工作台。初始口令为本路线配置中的 `DEMO_ADMIN_PASSWORD`。已有账号继续使用当前口令。
 2. 在「校区与店铺」找到「默认店铺」，进入「营业配置」，开启「接收新订单」并保存。演示时可把营业时段设为 `00:00-24:00`。
@@ -225,7 +209,7 @@ flowchart LR
 
 浏览器回归覆盖跨校区选餐、混合配送与自取、模拟退款、分店报价与角色权限。微信真实渠道、腾讯云和小程序真机需单独验收。[版本验证记录](docs/verification/current.md) · [发布附件](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)
 
-常用源码检查从根目录执行，按改动选择范围；Java 集成测试需要 Docker，写入式浏览器测试使用独立数据库：
+常用源码检查从根目录执行。前端先按[贡献指南](CONTRIBUTING.md)安装依赖，再按改动选择检查范围。Java 集成测试需要 Docker，写入式浏览器测试使用独立数据库。
 
 ```powershell
 mvn -B -ntp clean verify

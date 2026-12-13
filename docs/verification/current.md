@@ -4,11 +4,20 @@
 
 ## v1.2.0 · 跨店点餐与角色工作台
 
-员工端、用户端与小程序构建版本为 1.2.0。Java 构建元数据为 1.1.1，Flyway 保持 V25。交付身份以实际发布标签、源码提交与镜像摘要为准。[变更记录](../../CHANGELOG.md#v120--跨店点餐与角色工作台)
+2026-12-12 发布 v1.2.0，标签和公开应用镜像对应提交 [`11b666d`](https://github.com/W205614/CampusEats/commit/11b666d4f7829167883f1a6e9c546ca16cf80c0f)。员工端、用户端与小程序构建版本为 1.2.0。Java 构建元数据为 1.1.1，Flyway 保持 V25。交付身份以实际发布标签、源码提交与镜像摘要为准。[变更记录](../../CHANGELOG.md#v120--跨店点餐与角色工作台)
 
 在 Windows 隔离环境中，使用 H5 和模拟资金完成默认地址设置、跨校区选餐、分店加购、按店选择配送或自取、合并报价、付款及履约状态筛选。使用 320、375、390、768 和 1440 像素宽的浏览器视口检查用户端和工作台。小程序编译、模拟支付及隔离验收不能替代真实微信、腾讯云和生产环境验证。
 
-发布时的 CI 记录、扫描结果和公开镜像验收范围见 [v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) 和[验收回执](https://github.com/W205614/CampusEats/releases/download/v1.2.0/campuseats-v1.2.0-verification.json)。
+以下结果对应 v1.2.0 发布时的应用提交。后续文档提交的检查单独记录。
+
+| 范围 | 验证结果 |
+| --- | --- |
+| 源码与构建 | [主线 CI](https://github.com/W205614/CampusEats/actions/runs/48980068640)和[标签 CI](https://github.com/W205614/CampusEats/actions/runs/48982396362)各通过 372 项后端测试、100 项浏览器测试（99 项常规回归、1 项独立渠道对账），双实例与独立恢复验证通过。 |
+| 安全与质量 | [主线安全检查](https://github.com/W205614/CampusEats/actions/runs/48980068612)和[标签安全检查](https://github.com/W205614/CampusEats/actions/runs/48982396355)通过。发布时主线的四个镜像系统包与 Java 依赖共五项扫描均未发现漏洞。 |
+| 公开镜像 | [镜像推广](https://github.com/W205614/CampusEats/actions/runs/48985561071)后，按摘要匿名拉取 Server 与 Web，核对配置、层顺序及源码提交。搭配同批 CI 的 MySQL 和 Redis 在独立空卷启动，Flyway V25、接口冒烟和 8 条浏览器用例通过。 |
+| 本机日常 | 使用主线 CI 的四服务制品，沿用三个业务卷、原端口和非镜像配置。核对 69 张表的原字段及主键记录、10 个原上传文件和 Redis 持久化状态。健康、冒烟及运维检查通过后恢复停机。 |
+
+详细证据见 [v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) 和[验收回执](https://github.com/W205614/CampusEats/releases/download/v1.2.0/campuseats-v1.2.0-verification.json)。
 
 ## v1.1.6 · 渠道对账与测试隔离
 

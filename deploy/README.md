@@ -15,6 +15,6 @@
 
 根目录的 `compose.yaml`、`Dockerfile`、`pom.xml`、`.env.example` 与 Git／编辑器配置保留默认入口位置。前端 `package.json`、锁文件、Vite／TypeScript配置以及后端应用配置继续留在所属模块，便于工具默认发现和独立构建。
 
-本机 `.env`、运维实际配置和凭据保存在受 Git 忽略的目录。部署与验证材料见[当前版本记录](../docs/verification/current.md)；备份停用状态、临时材料回收及配置、工具、业务数据保留规则统一见[本机保留策略](../docs/platform-deployment.md#本机保留策略)。
+本机 `.env`、运维实际配置和凭据保存在受 Git 忽略的目录。部署与验证材料见[当前版本记录](../docs/verification/current.md)；自动备份与恢复集状态、临时材料回收及配置、工具、业务数据保留规则统一见[本机保留策略](../docs/platform-deployment.md#本机保留策略)。
 
 部署步骤见[项目首页](../README.md)，升级保护见[升级与恢复](../docs/platform-deployment.md)，运维模板字段见[日常维护](../docs/operations.md#可配置的一次性运维入口)。
