@@ -98,6 +98,7 @@ const requestFilters = ref(emptyFilters()),
   appliedRequestFilters = ref(emptyFilters());
 const requestsLoading = ref(false),
   requestsHaveMore = ref(false);
+const orderActionPending = computed(() => busy.value || loading.value || requestsLoading.value);
 let requestPages = 1,
   requestSequence = 0;
 let sessionVersion = 0,
@@ -284,7 +285,7 @@ async function pay(c: CheckoutSummary) {
   }
 }
 async function mutateOrder(operation: () => Promise<unknown>) {
-  if (!visible || busy.value || loading.value || requestsLoading.value) return;
+  if (!visible || orderActionPending.value) return;
   const owner = sessionVersion;
   busy.value = true;
   try {
@@ -693,10 +694,20 @@ onUnload(stop);
         <view class="muted">{{ requestKinds[a.kind] || a.kind }} · 订单 ID {{ a.orderId }}</view>
         <view class="muted" v-if="a.decision">处理说明：{{ a.decision }}</view>
         <view class="row" style="margin-top: 20rpx">
-          <button v-if="a.state === 'PENDING'" class="secondary small-button" @click="withdraw(a)">
+          <button
+            v-if="a.state === 'PENDING'"
+            class="secondary small-button"
+            :disabled="orderActionPending"
+            @click="withdraw(a)"
+          >
             撤销申请</button
           >
-          <button v-if="canAppeal(a)" class="secondary small-button" @click="appeal(a)">
+          <button
+            v-if="canAppeal(a)"
+            class="secondary small-button"
+            :disabled="orderActionPending"
+            @click="appeal(a)"
+          >
             申请平台介入
           </button>
         </view>
