@@ -66,7 +66,7 @@ cd CampusEats
 
 默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
 
-两条 Docker 路线任选一条。克隆标签后仍可沿用本页链接生成配置，标签内的源码路线配置位于当时的 README。再次启动沿用原配置与项目名。
+首次部署从下表选择一条 Docker 路线。再次启动沿用原配置与项目名，按[日常启停](docs/operations.md#日常启停与排障)操作。保留已有数据升级时，先按[原部署方式](docs/platform-deployment.md)选择升级流程。
 
 | 用途 | 首次配置 | 接下来 |
 | --- | --- | --- |

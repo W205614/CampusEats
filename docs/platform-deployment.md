@@ -1,6 +1,8 @@
 # 多校区版本部署与恢复
 
-首次部署选 [GHCR 镜像](#ghcr-start)或[本地源码构建](#source-start)。已有环境按原部署方式选择 [CI 制品升级](#已采用-ci-制品的日常环境)或[源码环境升级](#源码环境升级)。启动路线见[项目首页](../README.md)，前端开发和微信小程序配置见[开发指南](development.md)。首次部署使用同一正式版本的 Compose、Dockerfile、配置示例和安全配置工具。
+首次部署选 [GHCR 镜像](#ghcr-start)或[本地源码构建](#source-start)，使用同一正式版本的 Compose、Dockerfile、配置示例和安全配置工具。启动路线见[项目首页](../README.md)，前端开发和微信小程序配置见[开发指南](development.md)。
+
+已有环境按原部署方式选择 [GHCR 演示升级](#ghcr-演示升级)、[源码环境升级](#源码环境升级)或 [CI 制品升级](#已采用-ci-制品的日常环境)。只需重新启动原容器时，按[日常启停](operations.md#日常启停与排障)操作。
 
 <a id="ghcr-start"></a>
 
@@ -64,9 +66,47 @@ $random = $null
 
 配置完成后，按首页[从源码构建 Docker 镜像](../README.md#从源码构建-docker-镜像)启动四个服务。后续升级继续指定 `campuseats-source-demo` 和原环境文件，见[源码环境升级](#源码环境升级)。
 
+## GHCR 演示升级
+
+适用于按首页拉取 Server 和 Web、在本地构建 MySQL 和 Redis 的已有演示环境。以下以升级至 v1.2.1 为例。先在独立恢复副本演练，再安排维护窗口。每步确认成功后再继续，失败时保持停写并按[失败与回滚](#失败与回滚)处理。
+
+1. 在原版本目录确认项目名、环境文件、端口和三个卷的归属，记录并保留四个旧镜像及原配置。下列命令使用首页默认值，自定义部署替换为原值。先停写，确保备份脚本恢复原服务状态时 Web 和 Java 仍处于停止状态。
+
+   ```powershell
+   $composeArgs = @('compose', '--env-file', '.local/ghcr-demo/demo.env', '-p', 'campuseats-ghcr-demo')
+   docker @composeArgs ps -a
+   docker @composeArgs stop --timeout 60 web server
+   pwsh -NoProfile -File ./scripts/safe-backup.ps1 -ProjectName campuseats-ghcr-demo -EnvFile .local/ghcr-demo/demo.env
+   ```
+
+2. 确认本次备份有独立恢复成功标记 `verified.json`，记录原表、上传文件和 Redis 状态。切换到目标标签的 Compose 和构建文件，沿用原配置及项目名。对照新版 `.env.example` 补齐必要项，保留原口令、端口和来源地址。不要重新运行首次配置脚本。
+3. 在原环境文件中将 `SERVER_IMAGE`、`WEB_IMAGE` 的 `@sha256:…` 更新为[目标 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1) 中各自的完整摘要。为依赖指定独立新标签，如 `campuseats-mysql:v1.2.1-local-demo` 和 `campuseats-redis:v1.2.1-local-demo`。保持上面的 `$composeArgs`，在目标版本根目录逐条执行。
+
+   ```powershell
+   docker @composeArgs config --quiet
+   docker @composeArgs pull server web
+   docker @composeArgs build --pull mysql redis
+   docker @composeArgs up -d --no-build --wait --wait-timeout 180 mysql redis
+   docker @composeArgs exec -T mysql rpm -qf /usr/sbin/mysqld
+   ```
+
+4. 确认服务端包为 `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`，核对原卷、数据库记录和 Redis 状态。在环境文件中暂设 `TASKS_ENABLED=false`，保持 Web 停止，启动 Java 执行迁移。
+
+   ```powershell
+   docker @composeArgs up -d --no-build --no-deps --wait --wait-timeout 300 server
+   ```
+
+5. 确认 Flyway V25、原记录和上传文件无误后，将环境文件中的 `TASKS_ENABLED` 恢复原值，重新应用 Java 配置，再启动 Web。按原端口运行冒烟检查，通过后结束维护。检查失败时先停止 Web 和 Java。
+
+   ```powershell
+   docker @composeArgs up -d --no-build --no-deps --wait --wait-timeout 300 server
+   docker @composeArgs up -d --no-build --no-deps --wait --wait-timeout 300 web
+   pwsh -NoProfile -File ./scripts/smoke.ps1 -BaseUrl http://127.0.0.1:28104
+   ```
+
 ## 本机保留策略
 
-维护者本机使用单实例演示，自动备份停用。升级时保留已独立验证的恢复集，核对 `.local/backups/LATEST.json` 与 `LATEST.txt` 指向同一套可用材料。恢复到旧版还需匹配的旧数据库、上传文件和镜像，仅有校验记录无法回退。其他部署应自行制定并验证备份策略。
+维护者本机使用单实例演示，自动备份停用。升级期间保留已独立验证的恢复集，核对 `.local/backups/LATEST.json` 与 `LATEST.txt` 指向同一套可用材料。若全部恢复集已按确认清单回收，两个指针均标记为 `DISABLED_BY_USER`。恢复到旧版还需匹配的旧数据库、上传文件和镜像，仅有校验记录无法回退。其他部署应自行制定并验证备份策略。
 
 `release.ps1` 在升级时创建临时备份、独立验证恢复并更新 `LATEST`。失败时保留现场。成功后核对恢复集、当前部署和保留清单，经维护者确认后才回收指定材料或调整指针。脚本不会自动清理。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
 
@@ -109,21 +149,30 @@ pwsh -NoProfile -File ./scripts/release.ps1 -BundleDirectory '.local/releases/do
 
 仅适用于已从源码构建的环境。首次部署见[源码路线配置](#source-start)。GHCR 演示和已采用 CI 制品的环境不要执行 `start.ps1`。升级前核对原项目名、环境文件和持久卷，准备好 Java 21、Maven 和 Docker。脚本默认会运行后端验证。
 
-首页源码路线在项目根目录的 PowerShell 7 中使用以下命令。若最初部署选用了其他名称或配置，替换为原值。省略参数会选中 `campuseats-v1` 与根目录 `.env`。
+**先保护旧版数据。** `start.ps1` 构建镜像后先对 MySQL 和 Redis 执行 `compose up`，镜像变化时可能重建依赖容器。脚本内置备份发生在这一步之后、应用迁移之前，无法保证保留依赖切换前的数据。
+
+按首页源码路线升级时，在原版本根目录用 PowerShell 7 逐条执行。若最初部署选用了其他名称或配置，替换为原值。省略参数会选中 `campuseats-v1` 与根目录 `.env`。先核对并保留原卷、配置和四个旧镜像，停止 Web 和 Java 后单独备份。
+
+```powershell
+docker compose --env-file .env -p campuseats-source-demo stop --timeout 60 web server
+pwsh -NoProfile -File ./scripts/safe-backup.ps1 -ProjectName campuseats-source-demo -EnvFile .env
+```
+
+确认本次独立恢复验证通过并生成 `verified.json` 后，再切换到已在独立环境验收的目标源码，沿用原项目名和配置。备份失败时停止升级。手动停写后，原应用在脚本启动时已停止，失败时勿依赖自动重启。
 
 ```powershell
 pwsh -NoProfile -File ./scripts/start.ps1 -ProjectName campuseats-source-demo -EnvFile .env
 ```
 
-升级前提及执行顺序如下。
+脚本执行顺序及升级后的检查如下。
 
-1. 完成后端、前端、接口契约和独立容器验收；日常数据不用于写入式测试。
-2. 保留当前运行容器对应的应用和 Web 镜像。运行 `scripts/start.ps1` 会先构建，构建失败不会停止旧应用。
-3. 检测到已有业务表且 Flyway 历史有效、数据库版本不高于源码时，每次源码更新均先暂停 Web 和 Java 进行备份，保留 MySQL、Redis 与持久卷；不只在需要新迁移时备份。
+1. 默认执行后端验证，检查 Compose 配置，为原 Java 和 Web 镜像添加回退标签。
+2. 构建镜像，在原卷上启动或更新 MySQL 和 Redis，然后检查已有业务表与 Flyway 历史。
+3. 已有业务表且 Flyway 历史有效、数据库版本不高于源码时，确保 Web 和 Java 已停止，再做一次应用迁移前备份。即使没有新迁移也会执行。
 4. 备份全部数据库表的行数与校验和、上传文件（包括私有举证）、配置及挂载清单，写入受保护的 `.local/backups`。
 5. 独立 MySQL 容器导入备份，检查全表校验和、数量、文件哈希、订单归属与配额；新版备份额外检查结算总额及退款数量和金额约束。
 6. 启动新版，Flyway执行尚未执行的迁移。V13—V17追加本地凭据、履约运营、持久消息、模拟账务与集合索引；V18—V19增加余额对账索引，V20—V23增加支付、身份通知、文件元数据及多实例协调，V24 补充期间流水覆盖索引，V25 为店铺和订单新增取餐点字段，并为消息新增退款关联字段。历史迁移不修改，原字段保持，历史模拟交易明确标记 `MOCK`，不伪造渠道记录。缺失阶段从升级时开始计时，历史金额保存为期初。
-7. 健康与冒烟检查通过后开放访问。如果本次升级包含 V5，既有员工会话会在该迁移中撤销，员工需重新登录。
+7. 脚本等待四服务健康。随后按[首页](../README.md#状态日志与暂停)手动执行对应端口的 `smoke.ps1`，确认通过后再结束维护。如果本次升级包含 V5，既有员工会话会在该迁移中撤销，员工需重新登录。
 
 已有部署升级时沿用原 Compose 项目及持久卷。不要修改任何已经执行的迁移（以数据库 `flyway_schema_history` 为准），后续变更继续新增迁移；不能清空数据库或删除原卷代替升级。
 

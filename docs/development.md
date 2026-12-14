@@ -213,7 +213,7 @@ try {
 }
 ```
 
-渠道对账专项会在隔离 MySQL 注入合成支付、账单与差异记录，通过工作台和接口核对分页、状态筛选、人工核对、重查与权限。按上面的流程使用专用 `campuseats-stability-...` 项目，令 `STABILITY_PROJECT` 与实际 Compose 项目名相同，保留隔离回环地址和演示凭据，将测试命令换为 `npm run test --prefix frontend/admin -- --config playwright.stability.config.ts`。验收后清除该进程中的 `STABILITY_PROJECT`。发布时的结果见[版本验证记录](verification/current.md#v120--跨店点餐与角色工作台)。
+渠道对账专项会在隔离 MySQL 注入合成支付、账单与差异记录，通过工作台和接口核对分页、状态筛选、人工核对、重查与权限。按上面的流程使用专用 `campuseats-stability-...` 项目，令 `STABILITY_PROJECT` 与实际 Compose 项目名相同，保留隔离回环地址和演示凭据，将测试命令换为 `npm run test --prefix frontend/admin -- --config playwright.stability.config.ts`。验收后清除该进程中的 `STABILITY_PROJECT`。v1.2.1 的渠道对账专项在主线与标签 CI 的专用环境中通过，未计入公开镜像的 9 项本地浏览器回归。见[版本验证记录](verification/current.md#v121--mysql-安全更新)。
 
 ## 微信小程序
 

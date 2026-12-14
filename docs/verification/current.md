@@ -4,11 +4,20 @@
 
 ## v1.2.1 · MySQL 安全更新
 
-本版将配套 MySQL 从 8.4.13 升级至 8.4.13.1。Flyway 保持 V25，前端与小程序构建版本沿用 1.2.0，Java 构建元数据沿用 1.1.1。本地隔离验证中，新旧服务端的 `SELECT VERSION()` 均返回 `8.4.13`，`version_with_update` 从 `8.4.13.0` 变为 `8.4.13.1`。原记录读取及新增写入通过。请用 `docker compose exec -T mysql rpm -qf /usr/sbin/mysqld` 确认实际包为 `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`，并按[升级流程](../platform-deployment.md#已采用-ci-制品的日常环境)核对原卷、数据及恢复集。
+2026-12-14 发布 v1.2.1，标签与公开应用镜像对应提交 [`895e52a`](https://github.com/W205614/CampusEats/commit/895e52aaf3ea593303454377d16665f03a31c036)。Flyway 保持 V25，前端与小程序构建版本沿用 1.2.0，Java 构建元数据沿用 1.1.1。[变更记录](../../CHANGELOG.md#v121--mysql-安全更新)
+
+本地隔离库从 MySQL 8.4.13 升级至 8.4.13.1，原记录读取及新增写入通过。新旧服务端的 `SELECT VERSION()` 均返回 `8.4.13`，`version_with_update` 从 `8.4.13.0` 变为 `8.4.13.1`。按[升级流程](../platform-deployment.md)选择原项目，核对服务端 RPM、原卷和数据。
 
 本地浏览器回归在隔离环境延迟订单请求，确认售后记录先返回时“申请平台介入”暂不可用。订单刷新完成后可提交申请，平台批准后模拟退款仅成功一次。
 
-构建与测试结果按对应提交的 [Actions 记录](https://github.com/W205614/CampusEats/actions)核对，镜像摘要和验收范围见 [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)。
+| 范围 | 发布时的验证结果 |
+| --- | --- |
+| 源码与构建 | [主线 CI](https://github.com/W205614/CampusEats/actions/runs/49269440870)和[标签 CI](https://github.com/W205614/CampusEats/actions/runs/49274219199)各通过 372 项后端测试和 100 项浏览器测试（99 项常规回归、1 项独立渠道对账），双实例与独立恢复验证通过。 |
+| 安全与质量 | [主线安全检查](https://github.com/W205614/CampusEats/actions/runs/49269440660)和[标签安全检查](https://github.com/W205614/CampusEats/actions/runs/49274219286)通过。主线四个镜像的系统包与 Java 依赖共五项扫描、两端 npm 审计均未报告漏洞。CodeQL 既有发现见[审阅说明](../security-review.md)。 |
+| 公开镜像 | [镜像推广](https://github.com/W205614/CampusEats/actions/runs/49278815511)后，按摘要匿名拉取 Server 和 Web，核对源码提交、配置和层顺序。搭配同批 CI 的 MySQL、Redis 在隔离空卷启动，接口冒烟和 9 项浏览器回归通过，包含售后修复。渠道对账专项仅在 CI 专用环境验证。 |
+| 本机日常 | 部署主线 CI 四服务制品，沿用原三个卷、端口和非镜像配置。核对 69 张表的原列及原主键记录、10 个原上传文件和 Redis 持久化状态。健康、冒烟和运维检查通过后恢复停机。 |
+
+镜像摘要和隔离验收范围见 [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1) 与[验收回执](https://github.com/W205614/CampusEats/releases/download/v1.2.1/campuseats-v1.2.1-verification.json)。写入式回归使用隔离数据和模拟资金。真实微信支付与身份、腾讯云服务、小程序真机及生产流量仍需单独验收。
 
 ## v1.2.0 · 跨店点餐与角色工作台
 
