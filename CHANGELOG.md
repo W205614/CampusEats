@@ -2,6 +2,11 @@
 
 正式版本使用语义化标签，首个版本为 `v1.0.0`；源码提交 SHA 和同次成功 CI 制品用于精确识别构建。实际运行实例以镜像内容摘要、revision 与发布回执为准，验证入口见[当前版本记录](docs/verification/current.md)。
 
+## v1.2.1 · MySQL 安全更新
+
+- 配套数据库升级至 [MySQL 8.4.13.1](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/news-8-4-13-1.html)。固定官方镜像摘要，保留基础镜像仍需的 7 个 Oracle Linux 更新包及其 SHA-256、RPM 签名校验。
+- 应用功能、接口、权限和 Flyway V25 不变。已有部署须[备份并验证恢复后升级 MySQL](docs/platform-deployment.md#已采用-ci-制品的日常环境)，仅替换 Java 与 Web 镜像不会更新数据库。
+
 ## v1.2.0 · 跨店点餐与角色工作台
 
 - 首页并列校区和店铺选择，支持本店或校区搜索、筛选重置、规格与价格确认。切换校区可继续加购。
