@@ -6,7 +6,7 @@
 
 ## 从 GHCR 首次部署
 
-这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)
+这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)
 
 ```powershell
 . ./scripts/secure-files.ps1
@@ -23,8 +23,8 @@ foreach ($purpose in @('root-password','app-password','redis-password','admin-si
 }
 $demoConfiguration = $demoConfiguration.Replace('WEB_PORT=18083', 'WEB_PORT=28104')
 $demoConfiguration = $demoConfiguration.Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28104,http://127.0.0.1:28104')
-$demoConfiguration = $demoConfiguration.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:v1.2.0-local-demo')
-$demoConfiguration = $demoConfiguration.Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:v1.2.0-local-demo')
+$demoConfiguration = $demoConfiguration.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:v1.2.1-local-demo')
+$demoConfiguration = $demoConfiguration.Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:v1.2.1-local-demo')
 $demoConfiguration += "`nSERVER_IMAGE=ghcr.io/w205614/campuseats-server@$serverDigest`nWEB_IMAGE=ghcr.io/w205614/campuseats-web@$webDigest`n"
 Write-SecureTextFile -Path $demoEnvironment -Content $demoConfiguration
 $demoConfiguration = $null
@@ -33,7 +33,7 @@ $random = $null
 
 然后执行首页[拉取预构建应用镜像](../README.md#拉取预构建应用镜像)的依赖构建、应用拉取及四服务启动命令。不要对这个镜像环境调用会重新构建应用的 `start.ps1`。MySQL/Redis 的本地镜像标签与默认源码环境分开；它们需要按当前 Dockerfile 下载固定基础镜像与安全补丁，不能用任意同名第三方镜像替代。
 
-Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](#source-start)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.2.0 验收记录](verification/current.md#v120--跨店点餐与角色工作台)
+Release 提供两个应用镜像的摘要、运行时对应源码、发布清单、验收回执及 SHA-256 校验文件。公开镜像验收使用同一次 CI 制品中的 MySQL 和 Redis。首次演示按标签内的 Dockerfile 构建这两个配套镜像，需访问 Docker Hub、Alpine 和 Oracle 下载源。若改用源码构建，按[源码 Docker 路线](#source-start)使用独立项目 `campuseats-source-demo` 和端口 `28105`。[v1.2.1 验收记录](verification/current.md#v121--mysql-安全更新)
 
 四服务健康后访问 `http://127.0.0.1:28104/` 和 `/admin/`。平台账号为 `admin`，初始口令在受保护配置的 `DEMO_ADMIN_PASSWORD` 中；本路线不生成 `demo-credentials.txt`，不要将环境文件或凭据截图提交。重启继续使用原配置，不重新生成数据库口令。其他 demo 员工的首次密码与改密要求见[演示账号](operations.md#演示账号)。
 
@@ -66,7 +66,7 @@ $random = $null
 
 ## 本机保留策略
 
-维护者本机使用单实例演示，自动备份停用。v1.2.0 升级后保留一套已独立验证的恢复集，`.local/backups/LATEST.json` 与 `LATEST.txt` 都指向该集。旧版本的离线回退材料已清退。恢复到旧版还需匹配的旧数据库、上传文件和镜像，仅有校验记录无法回退。其他部署应自行制定并验证备份策略。
+维护者本机使用单实例演示，自动备份停用。升级时保留已独立验证的恢复集，核对 `.local/backups/LATEST.json` 与 `LATEST.txt` 指向同一套可用材料。恢复到旧版还需匹配的旧数据库、上传文件和镜像，仅有校验记录无法回退。其他部署应自行制定并验证备份策略。
 
 `release.ps1` 在升级时创建临时备份、独立验证恢复并更新 `LATEST`。失败时保留现场。成功后核对恢复集、当前部署和保留清单，经维护者确认后才回收指定材料或调整指针。脚本不会自动清理。GitHub Release 与 GHCR 镜像由独立的[镜像推广流程](../scripts/README.md)交付。
 
@@ -91,7 +91,9 @@ pwsh -NoProfile -File ./scripts/release.ps1 -BundleDirectory '.local/releases/do
 
 发布清单分别记录源引擎运行ID、配置摘要和平台清单摘要。读取可信OCI归档时逐项验证索引、清单、配置及有序层的内容地址；导入后本机ID必须属于该图中已验证的配置／平台清单身份，文件系统层顺序、平台和源码revision也必须匹配。Compose固定本机已解析的内容ID，容器再次核对实际引用。身份核验以内容图及上述字段为准。
 
-清单格式 V4 包含 Java、Web、MySQL 和 Redis 四个已测试、扫描的镜像，读取器仍支持 V1–V3。MySQL 保持 8.4.13 及原入口、配置和数据目录，安装经 SHA-256 和 RPM 签名校验的 Oracle Linux BaseOS 更新。Redis 保留官方 7.4.12 二进制和入口，在固定 Alpine 3.24 基础上安装修复后的 zlib 与 OpenSSL 库，持久化格式保持一致。源构建的 `MYSQL_IMAGE`、`REDIS_IMAGE` 默认为 `campuseats-mysql:v1`、`campuseats-redis:v1`。日常部署以已验证制品的内容 ID 为准。
+清单格式 V4 包含 Java、Web、MySQL 和 Redis 四个已测试、扫描的镜像，读取器仍支持 V1–V3。MySQL 升级至 8.4.13.1，保留原入口、配置和数据目录，安装经 SHA-256 和 RPM 签名校验的 Oracle Linux BaseOS 更新。Redis 保留官方 7.4.12 二进制和入口，在固定 Alpine 3.24 基础上安装修复后的 zlib 与 OpenSSL 库，持久化格式保持一致。源构建的 `MYSQL_IMAGE`、`REDIS_IMAGE` 默认为 `campuseats-mysql:v1`、`campuseats-redis:v1`。日常部署以已验证制品的内容 ID 为准。
+
+核验 v1.2.1 的数据库补丁时，在目标项目执行 `docker compose exec -T mysql rpm -qf /usr/sbin/mysqld`，预期输出 `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`。该镜像的 `SELECT VERSION()` 仍显示 `8.4.13`。在数据库中执行 `SHOW VARIABLES LIKE 'version_with_update';` 可读到完整版本 `8.4.13.1`。独立项目须同时指定原 `-p` 和 `--env-file` 参数。
 
 已有日常库升级依赖补丁时，先停止Web／Java并独立恢复验证临时备份，保存原表原列及主键记录指纹，同时记录Redis键数量及持久化状态；从同一已验证V4归档导入依赖镜像，停止并只替换MySQL／Redis容器，复用原命名卷，禁止执行 `down -v`。健康、服务版本、原数据指纹及Redis数据核对通过后，再执行应用发布。`release.ps1` 会拒绝与V4制品身份不符的现有依赖容器；依赖升级失败时保持停写并保留临时材料。全新隔离初始化会直接选择制品内的依赖镜像。
 

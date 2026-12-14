@@ -8,7 +8,7 @@ CampusEats 面向校园点餐与食堂店铺管理：学生可以跨店选餐、
 
 它解决的是多店重复下单、优惠与费用难以核对、履约和售后分散的问题。当前定位为个人开发、学习和本机演示，默认监听回环地址，付款与退款使用模拟渠道。微信、腾讯云和多实例适配已有代码，真实商户、云端生产和小程序真机仍需单独验收。
 
-**本版源码 v1.2.0** 更新跨校区选餐、分店购物车和角色工作台。两端前端包与小程序版本为 1.2.0，Java 构建元数据沿用 1.1.1，数据库为 Flyway V25。[最新正式版](https://github.com/W205614/CampusEats/releases/latest) · [变更记录](CHANGELOG.md#v120--跨店点餐与角色工作台)
+**本版源码 v1.2.1** 将 MySQL 升级至 8.4.13.1，点餐与工作台功能不变。两端前端包与小程序版本为 1.2.0，Java 构建元数据沿用 1.1.1，数据库为 Flyway V25。[最新正式版](https://github.com/W205614/CampusEats/releases/latest) · [变更记录](CHANGELOG.md#v121--mysql-安全更新)
 
 ## 可以完成什么
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ## 前置条件
 
-安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像平台为 `linux/amd64`，本地演示使用 Windows Docker Desktop / WSL2，完整应用验证运行于 Ubuntu 24.04，另有 Windows 脚本检查。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v120--跨店点餐与角色工作台)
+安装 Git、PowerShell 7、Docker 和 Compose，启动 Linux 容器引擎。镜像平台为 `linux/amd64`，本地演示使用 Windows Docker Desktop / WSL2，完整应用验证运行于 Ubuntu 24.04，另有 Windows 脚本检查。两条 Docker 路线都无需在宿主安装 Java、Maven 或 Node.js。[验证记录](docs/verification/current.md#v121--mysql-安全更新)
 
 | 路线 | 宿主依赖与入口 |
 | --- | --- |
@@ -58,11 +58,11 @@ flowchart LR
 命令在项目根目录的 **PowerShell 7** 中执行；Windows 与 Linux 都使用 `pwsh`，无需切换 Bash 环境变量语法。先取得稳定版的 Compose、配置示例和脚本：
 
 ```powershell
-git clone --depth 1 --branch v1.2.0 https://github.com/W205614/CampusEats.git
+git clone --depth 1 --branch v1.2.1 https://github.com/W205614/CampusEats.git
 cd CampusEats
 ```
 
-`v1.2.0` 固定应用源码、Compose 和依赖镜像配方。使用预构建应用镜像时，从同版 Release 复制镜像摘要。已有数据环境请按升级流程保留原卷。[v1.2.0 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.0) · [升级与恢复](docs/platform-deployment.md)
+`v1.2.1` 固定应用源码、Compose 和依赖镜像配方。使用预构建应用镜像时，从同版 Release 复制镜像摘要。已有数据环境请按升级流程保留原卷。[v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1) · [升级与恢复](docs/platform-deployment.md)
 
 默认演示使用 `APP_MODE=demo`、`MOCK_PAYMENT_ENABLED=true` 和 `BIND_ADDRESS=127.0.0.1`。配置以 [.env.example](.env.example) 为模板。`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`JWT_ADMIN_SECRET`、`DEMO_ADMIN_PASSWORD` 分别使用独立随机值，保存在本机配置中。
 
@@ -86,12 +86,12 @@ docker @composeArgs up -d --no-build --wait --wait-timeout 300
 
 | 项目发布的应用镜像 | 已验证平台与职责 |
 | --- | --- |
-| `ghcr.io/w205614/campuseats-server:v1.2.0` | `linux/amd64`，Java 服务 |
-| `ghcr.io/w205614/campuseats-web:v1.2.0` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
+| `ghcr.io/w205614/campuseats-server:v1.2.1` | `linux/amd64`，Java 服务 |
+| `ghcr.io/w205614/campuseats-web:v1.2.1` | `linux/amd64`，Nginx、员工工作台与用户 H5 |
 
 公开应用镜像可匿名拉取，部署配置使用完整摘要。MySQL 和 Redis 由 Compose 按同版配方在本地构建，首次构建需访问 Docker Hub、Alpine 和 Oracle 下载源。
 
-[正式版下载页](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)提供镜像摘要、运行时对应源码、发布清单、验收回执和 SHA-256 校验文件。GitHub Actions 的 7 天保留期仅适用于临时制品。到期后仍可拉取 GHCR 公开镜像、下载 Release 附件和启动本机已有容器。
+[正式版下载页](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)提供镜像摘要、运行时对应源码、发布清单、验收回执和 SHA-256 校验文件。GitHub Actions 的 7 天保留期仅适用于临时制品。到期后仍可拉取 GHCR 公开镜像、下载 Release 附件和启动本机已有容器。
 
 ### 从源码构建 Docker 镜像
 
@@ -207,7 +207,7 @@ flowchart LR
 
 ## 验证、排错与数据维护
 
-浏览器回归覆盖跨校区选餐、混合配送与自取、模拟退款、分店报价与角色权限。微信真实渠道、腾讯云和小程序真机需单独验收。[版本验证记录](docs/verification/current.md) · [发布附件](https://github.com/W205614/CampusEats/releases/tag/v1.2.0)
+浏览器回归覆盖跨校区选餐、混合配送与自取、模拟退款、分店报价与角色权限。微信真实渠道、腾讯云和小程序真机需单独验收。[版本验证记录](docs/verification/current.md) · [发布附件](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)
 
 常用源码检查从根目录执行。前端先按[贡献指南](CONTRIBUTING.md)安装依赖，再按改动选择检查范围。Java 集成测试需要 Docker，写入式浏览器测试使用独立数据库。
 
@@ -223,7 +223,7 @@ npm run build:mp-weixin --prefix frontend/client
 
 CI、浏览器凭据与隔离测试步骤见[贡献指南](CONTRIBUTING.md)。本轮没有生产容量认证，历史合成负载测量只适用于当时版本、环境和方法。
 
-MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.2.0 使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
+MySQL、Redis 和上传分别持久化到 Compose 的 `mysql-data`、`redis-data`、`uploads` 命名卷。v1.2.1 使用 Flyway **V25**。升级前备份数据库、上传与配置并独立验证恢复，随后沿用原卷。[备份、升级与恢复](docs/platform-deployment.md) · [日常排障](docs/operations.md)
 
 ## 版本、参与与许可
 

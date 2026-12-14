@@ -183,7 +183,7 @@ npm run dev:h5 --prefix frontend/client
 
 Playwright、`node scripts/generate-contracts.mjs --fetch` 和 `node scripts/check-websocket.mjs` 共用登录前检查。显式设置 `BASE_URL`（`http://127.0.0.1:端口` 或 `http://localhost:端口`，端口为 1024—65535 且排除 18083）和 `ADMIN_PASSWORD`。不会自动读取根目录 `.env`。普通检查只校验目标地址和凭据是否符合要求，仍须核对端口实际绑定的项目与数据卷，避免使用代理到日常库的开发服务器。WebSocket 验收还需要将对应地址加入隔离配置的 `ALLOWED_ORIGINS`。仅列出用例（`npm run test --prefix frontend/admin -- --list`）和离线生成类型无需设置这些变量。
 
-先按本页前端开发步骤安装员工端依赖，然后从仓库根目录安装 Chromium。下面的测试示例使用 v1.2.0 的应用镜像及隔离端口 `18183`。更换镜像或端口时，对应更新 `CANDIDATE_SHA` 的来源与 `BASE_URL`。
+先按本页前端开发步骤安装员工端依赖，然后从仓库根目录安装 Chromium。下面的测试示例使用 v1.2.1 的应用镜像及隔离端口 `18183`。更换镜像或端口时，对应更新 `CANDIDATE_SHA` 的来源与 `BASE_URL`。
 
 ```powershell
 npx --prefix frontend/admin playwright install chromium
@@ -192,7 +192,7 @@ npx --prefix frontend/admin playwright install chromium
 Linux 宿主缺少浏览器系统依赖时，参照 CI 使用 `playwright install --with-deps chromium`。
 
 ```powershell
-$candidateSha = git rev-parse --verify 'v1.2.0^{commit}'
+$candidateSha = git rev-parse --verify 'v1.2.1^{commit}'
 if ($LASTEXITCODE -ne 0) { throw '请先获取待验证镜像对应的标签' }
 $testCompose = @('compose', '--env-file', '.local/browser-test/compose.env', '-p', 'campuseats-browser-test', '-f', 'compose.yaml')
 docker @testCompose up -d --no-build --pull never --wait --wait-timeout 300

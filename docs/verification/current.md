@@ -2,6 +2,12 @@
 
 全新部署使用同版源码和应用镜像。[最新正式版](https://github.com/W205614/CampusEats/releases/latest) · [启动与升级](../platform-deployment.md)
 
+## v1.2.1 · MySQL 安全更新
+
+本版将配套 MySQL 从 8.4.13 升级至 8.4.13.1。Flyway 保持 V25，前端与小程序构建版本沿用 1.2.0，Java 构建元数据沿用 1.1.1。本地隔离验证中，新旧服务端的 `SELECT VERSION()` 均返回 `8.4.13`，`version_with_update` 从 `8.4.13.0` 变为 `8.4.13.1`。原记录读取及新增写入通过。请用 `docker compose exec -T mysql rpm -qf /usr/sbin/mysqld` 确认实际包为 `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`，并按[升级流程](../platform-deployment.md#已采用-ci-制品的日常环境)核对原卷、数据及恢复集。
+
+构建与测试结果按对应提交的 [Actions 记录](https://github.com/W205614/CampusEats/actions)核对，镜像摘要和验收范围见 [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)。
+
 ## v1.2.0 · 跨店点餐与角色工作台
 
 2026-12-12 发布 v1.2.0，标签和公开应用镜像对应提交 [`11b666d`](https://github.com/W205614/CampusEats/commit/11b666d4f7829167883f1a6e9c546ca16cf80c0f)。员工端、用户端与小程序构建版本为 1.2.0。Java 构建元数据为 1.1.1，Flyway 保持 V25。交付身份以实际发布标签、源码提交与镜像摘要为准。[变更记录](../../CHANGELOG.md#v120--跨店点餐与角色工作台)
