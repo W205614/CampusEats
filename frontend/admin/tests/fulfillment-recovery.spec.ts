@@ -244,7 +244,10 @@ test('pending cancellation blocks a stale courier claim, withdrawal restores the
         .locator('uni-view.card')
         .filter({ has: customer.getByText('申请 ' + id, { exact: true }) });
     await postUI(customer, '/user/aftersales/' + pending.id + '/withdraw', () =>
-      progress(pending.id).getByText('撤销申请', { exact: true }).click(),
+      progress(pending.id)
+        .getByText('撤销申请', { exact: true })
+        .and(customer.locator('uni-button:not([disabled])'))
+        .click(),
     );
     await rider.getByRole('button', { name: '刷新', exact: true }).click();
     await expect(row.getByRole('button', { name: '抢单', exact: true })).toBeVisible();
@@ -262,10 +265,30 @@ test('pending cancellation blocks a stale courier claim, withdrawal restores the
     await postUI(platform, '/merchant/aftersales/' + appealed.id + '/decision', () =>
       application.getByRole('button', { name: '拒绝并说明', exact: true }).click(),
     );
-    await customer.getByText('重新加载', { exact: true }).click();
-    await postUI(customer, '/user/aftersales/' + appealed.id + '/appeal', () =>
-      progress(appealed.id).getByText('申请平台介入', { exact: true }).click(),
+    // The decision may arrive before the parallel order refresh finishes.
+    let releaseOrders!: () => void;
+    const ordersGate = new Promise<void>((resolve) => {
+      releaseOrders = resolve;
+    });
+    await customer.route(
+      '**/api/v1/user/orders?*',
+      async (route) => {
+        await ordersGate;
+        await route.continue();
+      },
+      { times: 1 },
     );
+    const appeal = progress(appealed.id).getByText('申请平台介入', { exact: true });
+    const ordersRequest = customer.waitForRequest('**/api/v1/user/orders?*');
+    try {
+      await customer.getByText('重新加载', { exact: true }).click();
+      await ordersRequest;
+      await expect(appeal).toHaveAttribute('disabled');
+    } finally {
+      releaseOrders();
+    }
+    await expect(appeal).not.toHaveAttribute('disabled');
+    await postUI(customer, '/user/aftersales/' + appealed.id + '/appeal', () => appeal.click());
     await rider.getByRole('button', { name: '刷新', exact: true }).click();
     await expect(row).toHaveCount(0);
     await platform.getByRole('button', { name: '刷新', exact: true }).click();

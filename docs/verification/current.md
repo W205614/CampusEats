@@ -6,6 +6,8 @@
 
 本版将配套 MySQL 从 8.4.13 升级至 8.4.13.1。Flyway 保持 V25，前端与小程序构建版本沿用 1.2.0，Java 构建元数据沿用 1.1.1。本地隔离验证中，新旧服务端的 `SELECT VERSION()` 均返回 `8.4.13`，`version_with_update` 从 `8.4.13.0` 变为 `8.4.13.1`。原记录读取及新增写入通过。请用 `docker compose exec -T mysql rpm -qf /usr/sbin/mysqld` 确认实际包为 `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`，并按[升级流程](../platform-deployment.md#已采用-ci-制品的日常环境)核对原卷、数据及恢复集。
 
+本地浏览器回归在隔离环境延迟订单请求，确认售后记录先返回时“申请平台介入”暂不可用。订单刷新完成后可提交申请，平台批准后模拟退款仅成功一次。
+
 构建与测试结果按对应提交的 [Actions 记录](https://github.com/W205614/CampusEats/actions)核对，镜像摘要和验收范围见 [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)。
 
 ## v1.2.0 · 跨店点餐与角色工作台

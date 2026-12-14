@@ -5,7 +5,8 @@
 ## v1.2.1 · MySQL 安全更新
 
 - 配套数据库升级至 [MySQL 8.4.13.1](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/news-8-4-13-1.html)。固定官方镜像摘要，保留基础镜像仍需的 7 个 Oracle Linux 更新包及其 SHA-256、RPM 签名校验。
-- 应用功能、接口、权限和 Flyway V25 不变。已有部署须[备份并验证恢复后升级 MySQL](docs/platform-deployment.md#已采用-ci-制品的日常环境)，仅替换 Java 与 Web 镜像不会更新数据库。
+- 订单或售后记录刷新期间，用户端暂时禁用“撤销申请”和“申请平台介入”，避免点击后无响应。刷新结束后按申请状态恢复操作。
+- 接口、权限、退款规则和 Flyway V25 不变。已有部署须[备份并验证恢复后升级 MySQL](docs/platform-deployment.md#已采用-ci-制品的日常环境)，仅替换 Java 与 Web 镜像不会更新数据库。
 
 ## v1.2.0 · 跨店点餐与角色工作台
 
