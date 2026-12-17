@@ -4,14 +4,14 @@ param(
   [Parameter(Mandatory)][ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version
 )
 $ErrorActionPreference = 'Stop'
-if ($env:CI -cne 'true' -or $env:GITHUB_REPOSITORY -cne 'W205614/CampusEats' -or !$env:GH_TOKEN) { throw 'Package promotion requires this repository workflow.' }
+if ($env:CI -cne 'true' -or $env:GITHUB_REPOSITORY -cne 'WangJinyangX/CampusEats' -or !$env:GH_TOKEN) { throw 'Package promotion requires this repository workflow.' }
 . (Join-Path $PSScriptRoot 'release-bundle.ps1')
 $manifest = Read-VerifiedReleaseBundle -Directory $BundleDirectory -ExpectedSourceSha $SourceSha -ExpectedRunId $RunId -ExpectedManifestSha256 $ManifestSha256
 Confirm-ReleaseWorkflow -SourceSha $SourceSha -RunId $RunId -RunAttempt $manifest.runAttempt
 $headers = @{Authorization = 'Bearer ' + $env:GH_TOKEN; Accept = 'application/vnd.github+json' }
 $api = 'https://api.github.com'
-$release = Invoke-RestMethod "$api/repos/W205614/CampusEats/releases/tags/$Version" -Headers $headers
-$tag = Invoke-RestMethod "$api/repos/W205614/CampusEats/git/ref/tags/$Version" -Headers $headers
+$release = Invoke-RestMethod "$api/repos/WangJinyangX/CampusEats/releases/tags/$Version" -Headers $headers
+$tag = Invoke-RestMethod "$api/repos/WangJinyangX/CampusEats/git/ref/tags/$Version" -Headers $headers
 if ($release.draft -or $release.prerelease -or $tag.object.type -cne 'commit' -or $tag.object.sha -cne $SourceSha) { throw 'Published stable release and exact source tag must match.' }
 $sources = Join-Path $BundleDirectory 'runtime-sources.tar.gz'
 $sourceEntry = @($manifest.files | Where-Object path -CEQ 'runtime-sources.tar.gz')
@@ -21,7 +21,7 @@ if ($sourceEntry.Count -ne 1 -or $sourceAsset.Count -ne 1 -or $sourceAsset[0].di
 foreach ($service in @('server', 'web')) {
   $name = 'campuseats-' + $service
   for ($page = 1; ; $page++) {
-    $versions = Invoke-RestMethod "$api/users/W205614/packages/container/$name/versions?per_page=100&page=$page" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable status
+    $versions = Invoke-RestMethod "$api/users/WangJinyangX/packages/container/$name/versions?per_page=100&page=$page" -Headers $headers -SkipHttpErrorCheck -StatusCodeVariable status
     if ($status -eq 404) { break }
     if ($status -ne 200) { throw "Cannot inventory existing $name versions (HTTP $status)." }
     if (@($versions | Where-Object { $Version -cin $_.metadata.container.tags -or ('sha-' + $SourceSha) -cin $_.metadata.container.tags }).Count) { throw 'A target package tag already exists; no tag will be overwritten.' }
@@ -37,7 +37,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'GHCR login failed.' }
   foreach ($service in @('server', 'web')) {
     $image = @($images | Where-Object service -CEQ $service)[0]
-    $repository = 'ghcr.io/w205614/campuseats-' + $service
+    $repository = 'ghcr.io/wangjinyangx/campuseats-' + $service
     foreach ($suffix in @(('sha-' + $SourceSha), $Version)) {
       $target = $repository + ':' + $suffix
       & docker tag $image.runtimeId $target

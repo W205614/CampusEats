@@ -1,6 +1,6 @@
 # 安全问题报告
 
-请通过 GitHub 的[私有漏洞报告入口](https://github.com/W205614/CampusEats/security/advisories/new)报告可能涉及账号、权限、隐私、支付或供应链的安全问题。仓库已启用该功能；提交时需要登录 GitHub。普通功能缺陷可以使用公开 Issue，未修复漏洞的利用细节和敏感数据请保留在私有报告中。
+请通过 GitHub 的[私有漏洞报告入口](https://github.com/WangJinyangX/CampusEats/security/advisories/new)报告可能涉及账号、权限、隐私、支付或供应链的安全问题。仓库已启用该功能；提交时需要登录 GitHub。普通功能缺陷可以使用公开 Issue，未修复漏洞的利用细节和敏感数据请保留在私有报告中。
 
 ## 报告内容
 

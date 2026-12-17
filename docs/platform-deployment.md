@@ -8,7 +8,7 @@
 
 ## 从 GHCR 首次部署
 
-这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.2.1 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1)
+这一路线用于全新独立演示。从同一个版本取得源码和 Java、Web 的镜像摘要。确认端口 `28104` 与 Compose 项目名 `campuseats-ghcr-demo` 可用，再在项目根目录的 PowerShell 7 中生成配置。[源码克隆命令](../README.md#配置) · [v1.2.1 Release](https://github.com/WangJinyangX/CampusEats/releases/tag/v1.2.1)
 
 ```powershell
 . ./scripts/secure-files.ps1
@@ -27,7 +27,7 @@ $demoConfiguration = $demoConfiguration.Replace('WEB_PORT=18083', 'WEB_PORT=2810
 $demoConfiguration = $demoConfiguration.Replace('http://localhost:18083,http://127.0.0.1:18083', 'http://localhost:28104,http://127.0.0.1:28104')
 $demoConfiguration = $demoConfiguration.Replace('MYSQL_IMAGE=campuseats-mysql:v1', 'MYSQL_IMAGE=campuseats-mysql:v1.2.1-local-demo')
 $demoConfiguration = $demoConfiguration.Replace('REDIS_IMAGE=campuseats-redis:v1', 'REDIS_IMAGE=campuseats-redis:v1.2.1-local-demo')
-$demoConfiguration += "`nSERVER_IMAGE=ghcr.io/w205614/campuseats-server@$serverDigest`nWEB_IMAGE=ghcr.io/w205614/campuseats-web@$webDigest`n"
+$demoConfiguration += "`nSERVER_IMAGE=ghcr.io/wangjinyangx/campuseats-server@$serverDigest`nWEB_IMAGE=ghcr.io/wangjinyangx/campuseats-web@$webDigest`n"
 Write-SecureTextFile -Path $demoEnvironment -Content $demoConfiguration
 $demoConfiguration = $null
 $random = $null
@@ -80,7 +80,7 @@ $random = $null
    ```
 
 2. 确认本次备份有独立恢复成功标记 `verified.json`，记录原表、上传文件和 Redis 状态。切换到目标标签的 Compose 和构建文件，沿用原配置及项目名。对照新版 `.env.example` 补齐必要项，保留原口令、端口和来源地址。不要重新运行首次配置脚本。
-3. 在原环境文件中将 `SERVER_IMAGE`、`WEB_IMAGE` 的 `@sha256:…` 更新为[目标 Release](https://github.com/W205614/CampusEats/releases/tag/v1.2.1) 中各自的完整摘要。为依赖指定独立新标签，如 `campuseats-mysql:v1.2.1-local-demo` 和 `campuseats-redis:v1.2.1-local-demo`。保持上面的 `$composeArgs`，在目标版本根目录逐条执行。
+3. 在原环境文件中将 `SERVER_IMAGE`、`WEB_IMAGE` 的 `@sha256:…` 更新为[目标 Release](https://github.com/WangJinyangX/CampusEats/releases/tag/v1.2.1) 中各自的完整摘要。为依赖指定独立新标签，如 `campuseats-mysql:v1.2.1-local-demo` 和 `campuseats-redis:v1.2.1-local-demo`。保持上面的 `$composeArgs`，在目标版本根目录逐条执行。
 
    ```powershell
    docker @composeArgs config --quiet

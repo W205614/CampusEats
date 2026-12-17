@@ -25,7 +25,7 @@ function global:Invoke-RestMethod {
 }
 function global:gh {
   $global:LASTEXITCODE=0
-  if($args[0] -cne 'release' -or $args[1] -cne 'upload' -or $args[2] -cne 'v1.0.4' -or $args[4] -cne '--repo' -or $args[5] -cne 'W205614/CampusEats' -or $args -contains '--clobber'){throw 'Unexpected upload boundary.'}
+  if($args[0] -cne 'release' -or $args[1] -cne 'upload' -or $args[2] -cne 'v1.0.4' -or $args[4] -cne '--repo' -or $args[5] -cne 'WangJinyangX/CampusEats' -or $args -contains '--clobber'){throw 'Unexpected upload boundary.'}
   $file=Get-Item -LiteralPath $args[3]
   $digest=if($file.Name -ceq 'runtime-sources.tar.gz'){'c'*64}else{'b'*64}
   if($global:materialCase -eq 'upload-mismatch'){$digest='d'*64}
@@ -36,7 +36,7 @@ $original=@{}
 foreach($key in @('CI','GITHUB_REPOSITORY','GH_TOKEN')){$original[$key]=[Environment]::GetEnvironmentVariable($key)}
 Push-Location $fixture
 try{
-  $env:CI='true';$env:GITHUB_REPOSITORY='W205614/CampusEats';$env:GH_TOKEN='fixture'
+  $env:CI='true';$env:GITHUB_REPOSITORY='WangJinyangX/CampusEats';$env:GH_TOKEN='fixture'
   foreach($case in @('provenance','failed-run','wrong-tag','published','duplicate','upload-mismatch','success')){
     $global:materialCase=$case;$global:materialUploads=0;$global:materialAssets=@();$failed=$false
     try{& ./scripts/prepare-release-materials.ps1 -BundleDirectory .local -SourceSha ('a'*40) -RunId 123 -ManifestSha256 ('b'*64) -Version v1.0.4 -DraftReleaseId 456}catch{$failed=$true}

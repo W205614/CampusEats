@@ -41,7 +41,7 @@ function Read-GitHubReleaseToken {
     [void]$process.Start()
     $output = $process.StandardOutput.ReadToEndAsync()
     $errorText = $process.StandardError.ReadToEndAsync()
-    $process.StandardInput.Write("protocol=https`nhost=github.com`npath=W205614/CampusEats.git`n`n")
+    $process.StandardInput.Write("protocol=https`nhost=github.com`npath=WangJinyangX/CampusEats.git`n`n")
     $process.StandardInput.Close()
     if (!$process.WaitForExit(10000)) {
       $process.Kill($true)
@@ -68,12 +68,12 @@ try {
   $client.DefaultRequestHeaders.UserAgent.ParseAdd('CampusEats-release/1.0')
   $client.DefaultRequestHeaders.Accept.ParseAdd('application/vnd.github+json')
   $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
-  $runRaw = $client.GetStringAsync('https://api.github.com/repos/W205614/CampusEats/actions/runs/' + $RunId).GetAwaiter().GetResult()
+  $runRaw = $client.GetStringAsync('https://api.github.com/repos/WangJinyangX/CampusEats/actions/runs/' + $RunId).GetAwaiter().GetResult()
   $run = $runRaw | ConvertFrom-Json
   if ($run.head_sha -cne $SourceSha -or $run.status -cne 'completed' -or $run.conclusion -cne 'success' -or $run.event -cne 'push' -or $run.head_branch -cne 'master') {
     throw 'Selected workflow is not a successful matching master push.'
   }
-  $raw = $client.GetStringAsync('https://api.github.com/repos/W205614/CampusEats/actions/runs/' + $RunId + '/artifacts?per_page=100').GetAwaiter().GetResult()
+  $raw = $client.GetStringAsync('https://api.github.com/repos/WangJinyangX/CampusEats/actions/runs/' + $RunId + '/artifacts?per_page=100').GetAwaiter().GetResult()
   $artifacts = ($raw | ConvertFrom-Json).artifacts
   $selected = @($artifacts | Where-Object { $_.name -ceq ('release-' + $SourceSha) -and !$_.expired })
   if ($selected.Count -ne 1 -or $selected[0].digest -notmatch '^sha256:[a-f0-9]{64}$') {
@@ -81,7 +81,7 @@ try {
   }
   $artifact = $selected[0]
   if ([string]$artifact.id -cnotmatch '^[1-9][0-9]*$') { throw 'Invalid trusted artifact identity.' }
-  $artifactEndpoint = [uri]('https://api.github.com/repos/W205614/CampusEats/actions/artifacts/' + $artifact.id + '/zip')
+  $artifactEndpoint = [uri]('https://api.github.com/repos/WangJinyangX/CampusEats/actions/artifacts/' + $artifact.id + '/zip')
   # Only this fixed official API endpoint receives authorization, including refreshes.
   $validateStorageUri = ${function:Assert-GitHubArtifactStorageUri}
   $refreshStorage = { param($CancellationToken)
@@ -135,7 +135,7 @@ try {
   if ($manifest.runAttempt -ne $run.run_attempt) {
     throw 'Downloaded artifact belongs to another workflow attempt.'
   }
-  $downloadRecord = @{repository = 'W205614/CampusEats'; sourceSha = $SourceSha; runId = $RunId; runAttempt = $manifest.runAttempt; artifactId = $artifact.id; artifactDigest = $artifact.digest; manifestSha256 = $ManifestSha256; downloadedAt = [DateTimeOffset]::UtcNow.ToString('o') }
+  $downloadRecord = @{repository = 'WangJinyangX/CampusEats'; sourceSha = $SourceSha; runId = $RunId; runAttempt = $manifest.runAttempt; artifactId = $artifact.id; artifactDigest = $artifact.digest; manifestSha256 = $ManifestSha256; downloadedAt = [DateTimeOffset]::UtcNow.ToString('o') }
   Write-SecureTextFile -Path (Join-Path $destinationPath 'download-record.json') -Content ($downloadRecord | ConvertTo-Json)
   Move-ProjectFileToRecycleBin -Path $zip
   Write-Host "Matching successful CI bundle downloaded and strictly verified: $destinationPath"
