@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.0.9",
-    "vite": "8.3.3",
+    "vite": "8.3.8",
     "typescript": "5.9.3",
     "vue-tsc": "3.3.12",
     "@playwright/test": "1.63.0",
