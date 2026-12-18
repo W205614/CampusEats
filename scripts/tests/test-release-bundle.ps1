@@ -12,7 +12,7 @@ $images = @(New-ReleaseOciFixture -Path (Join-Path $fixture 'application-images.
 Write-OperationsJson -Path (Join-Path $fixture 'security/summary.json') -Value @($images | ForEach-Object { @{service = $_.service; status = 'passed'; imageId = $_.sourceRuntimeId } })
 [IO.File]::WriteAllText((Join-Path $fixture 'security/server-runtime-sbom.cdx.json'), '{}')
 $files = @(Get-ChildItem -LiteralPath $fixture -File -Recurse | ForEach-Object { @{path = [IO.Path]::GetRelativePath($fixture, $_.FullName).Replace('\', '/'); bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash } })
-$manifest = @{schemaVersion = 2; imageIdentityFormat = 'oci-uncompressed-v1'; repository = 'W205614/CampusEats'; sourceSha = $sha; runId = $run; runAttempt = 1; platform = 'linux/amd64'; archive = 'application-images.tar'; images = $images; files = $files; migrationHashFormat = 'utf8-lf-v1'; migrations = @(@{name = 'V1__fixture.sql'; version = 1; sha256 = ('b' * 64) }) }
+$manifest = @{schemaVersion = 2; imageIdentityFormat = 'oci-uncompressed-v1'; repository = 'WangJinyangX/CampusEats'; sourceSha = $sha; runId = $run; runAttempt = 1; platform = 'linux/amd64'; archive = 'application-images.tar'; images = $images; files = $files; migrationHashFormat = 'utf8-lf-v1'; migrations = @(@{name = 'V1__fixture.sql'; version = 1; sha256 = ('b' * 64) }) }
 $path = Join-Path $fixture 'release-manifest.json'
 Write-OperationsJson -Path $path -Value $manifest
 $hash = (Get-FileHash -LiteralPath $path).Hash

@@ -22,7 +22,7 @@ Redis 7.4.12 使用 RSALv2 / SSPLv1 双许可，不能视为项目 MIT 的一部
 
 ## 应用镜像与对应源码
 
-从 v1.0.3 开始，Java、Web 应用镜像可由独立的手动推广工作流发布至 `ghcr.io/w205614/campuseats-server` 与 `ghcr.io/w205614/campuseats-web`。推广读取成功 master CI 的同一制品，只重新标记和推送，不重建镜像；`v<版本>` 和 `sha-<完整提交>` 为版本入口，精确身份使用 registry digest。公开可见性及实际拉取结果按发布回执核对。
+从 v1.0.3 开始，Java、Web 应用镜像可由独立的手动推广工作流发布至 `ghcr.io/wangjinyangx/campuseats-server` 与 `ghcr.io/wangjinyangx/campuseats-web`。推广读取成功 master CI 的同一制品，只重新标记和推送，不重建镜像；`v<版本>` 和 `sha-<完整提交>` 为版本入口，精确身份使用 registry digest。公开可见性及实际拉取结果按发布回执核对。
 
 公开镜像包含基础系统及第三方运行组件。CI 根据实际 APK 数据库中的 origin、版本、aports commit，采集该提交的 APKBUILD、补丁、安装脚本和 SHA-512 验证的源文件；不使用当前 aports 分支代替。另采集匹配 Temurin 版本的源码和构建脚本、JRE legal/NOTICE、Nginx 源码、Java 运行依赖的 sources JAR/POM 和嵌套 JAR 中的许可证/NOTICE。源码采集需要 Python 3.11+ 和上游网络，仅用于制品交付，不增加应用运行依赖。
 

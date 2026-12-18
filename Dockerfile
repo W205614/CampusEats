@@ -20,7 +20,7 @@ FROM eclipse-temurin:21.0.13.1_2-jre-alpine-3.24@sha256:5d7689f47d670aca766b9503
 ARG RUNTIME_REFRESH=initial
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.revision=$SOURCE_REVISION
-LABEL org.opencontainers.image.source="https://github.com/W205614/CampusEats"
+LABEL org.opencontainers.image.source="https://github.com/WangJinyangX/CampusEats"
 LABEL org.opencontainers.image.licenses="MIT"
 ENV APP_REVISION=$SOURCE_REVISION
 # ImageIO/fixed-width XLSX and the bundled JDK truststore need neither fontconfig nor build-time GPG tools.

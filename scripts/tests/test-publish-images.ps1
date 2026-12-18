@@ -48,7 +48,7 @@ $original=@{}
 foreach($key in @('CI','GITHUB_REPOSITORY','GH_TOKEN','GITHUB_ACTOR')){$original[$key]=[Environment]::GetEnvironmentVariable($key)}
 Push-Location $fixture
 try{
-  $env:CI='true';$env:GITHUB_REPOSITORY='W205614/CampusEats';$env:GH_TOKEN='fixture';$env:GITHUB_ACTOR='fixture'
+  $env:CI='true';$env:GITHUB_REPOSITORY='WangJinyangX/CampusEats';$env:GH_TOKEN='fixture';$env:GITHUB_ACTOR='fixture'
   foreach($case in @('missing-source','duplicate','inventory-denied','config-mismatch','success')){
     $global:promotionCase=$case;$global:promotionPushes=0;$failed=$false
     try{& ./scripts/publish-images.ps1 -BundleDirectory .local -SourceSha ('a'*40) -RunId 123 -ManifestSha256 ('b'*64) -Version v1.0.3}catch{$failed=$true}

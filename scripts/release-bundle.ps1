@@ -24,7 +24,7 @@ function Read-VerifiedReleaseBundle {
     throw 'Release manifest hash does not match the trusted CI result.'
   }
   $record = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
-  if ($record.schemaVersion -notin @(1, 2, 3, 4) -or $record.repository -cne 'W205614/CampusEats' -or $record.sourceSha -cne $ExpectedSourceSha -or [string]$record.runId -cne $ExpectedRunId -or $record.runAttempt -lt 1 -or $record.platform -cne 'linux/amd64' -or $record.migrationHashFormat -cne 'utf8-lf-v1') {
+  if ($record.schemaVersion -notin @(1, 2, 3, 4) -or $record.repository -cne 'WangJinyangX/CampusEats' -or $record.sourceSha -cne $ExpectedSourceSha -or [string]$record.runId -cne $ExpectedRunId -or $record.runAttempt -lt 1 -or $record.platform -cne 'linux/amd64' -or $record.migrationHashFormat -cne 'utf8-lf-v1') {
     throw 'Release bundle provenance or migration hash format differs from the requested CI run.'
   }
   if ($record.schemaVersion -ge 2 -and $record.imageIdentityFormat -cne 'oci-uncompressed-v1') {
@@ -105,8 +105,8 @@ function Confirm-ReleaseWorkflow {
   if ($env:GH_TOKEN) {
     $headers.Authorization = 'Bearer ' + $env:GH_TOKEN
   }
-  $workflow = Invoke-RestMethod -Uri ('https://api.github.com/repos/W205614/CampusEats/actions/runs/' + $RunId) -Headers $headers -TimeoutSec 20
-  if ($workflow.head_sha -cne $SourceSha -or $workflow.run_attempt -ne $RunAttempt -or $workflow.status -cne 'completed' -or $workflow.conclusion -cne 'success' -or $workflow.repository.full_name -cne 'W205614/CampusEats' -or $workflow.event -cne 'push' -or $workflow.head_branch -cne 'master') {
+  $workflow = Invoke-RestMethod -Uri ('https://api.github.com/repos/WangJinyangX/CampusEats/actions/runs/' + $RunId) -Headers $headers -TimeoutSec 20
+  if ($workflow.head_sha -cne $SourceSha -or $workflow.run_attempt -ne $RunAttempt -or $workflow.status -cne 'completed' -or $workflow.conclusion -cne 'success' -or $workflow.repository.full_name -cne 'WangJinyangX/CampusEats' -or $workflow.event -cne 'push' -or $workflow.head_branch -cne 'master') {
     throw 'Only the matching successful origin/master push workflow attempt may be deployed.'
   }
 }

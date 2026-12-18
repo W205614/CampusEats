@@ -271,7 +271,7 @@ public sealed class CampusEatsArtifactRedirectHandler : HttpMessageHandler {
  public bool Authorized = true; public bool Cancellable = true;
  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) {
   Calls++;
-  OfficialEndpoint &= request.RequestUri.AbsoluteUri == "https://api.github.com/repos/W205614/CampusEats/actions/artifacts/13501263137/zip";
+  OfficialEndpoint &= request.RequestUri.AbsoluteUri == "https://api.github.com/repos/WangJinyangX/CampusEats/actions/artifacts/13501263137/zip";
   Authorized &= request.Headers.Authorization?.Scheme == "Bearer" && request.Headers.Authorization?.Parameter == "fixture-in-memory-token";
   Cancellable &= cancellation.CanBeCanceled;
   if(Stall) await Task.Delay(1000,cancellation);

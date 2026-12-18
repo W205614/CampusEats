@@ -49,7 +49,7 @@ foreach ($image in $images) {
 '{}' | Set-Content -LiteralPath (Join-Path $bundle 'security/server-runtime-sbom.cdx.json')
 $files = @(Get-ChildItem -LiteralPath $bundle -Recurse -File | ForEach-Object { @{path = [IO.Path]::GetRelativePath($bundle, $_.FullName).Replace('\', '/'); bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash } })
 $migrationHash = Get-ReleaseMigrationHash -Path (Join-Path $migration 'V1__fixture.sql')
-$manifest = @{schemaVersion = 4; imageIdentityFormat = 'oci-uncompressed-v1'; repository = 'W205614/CampusEats'; sourceSha = $sha; runId = '12345'; runAttempt = 1; platform = 'linux/amd64'; archive = 'application-images.tar'; images = $images; files = $files; migrationHashFormat = 'utf8-lf-v1'; migrations = @(@{name = 'V1__fixture.sql'; version = 1; sha256 = $migrationHash }) }
+$manifest = @{schemaVersion = 4; imageIdentityFormat = 'oci-uncompressed-v1'; repository = 'WangJinyangX/CampusEats'; sourceSha = $sha; runId = '12345'; runAttempt = 1; platform = 'linux/amd64'; archive = 'application-images.tar'; images = $images; files = $files; migrationHashFormat = 'utf8-lf-v1'; migrations = @(@{name = 'V1__fixture.sql'; version = 1; sha256 = $migrationHash }) }
 $manifest | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $bundle 'release-manifest.json')
 $hash = (Get-FileHash -LiteralPath (Join-Path $bundle 'release-manifest.json')).Hash
 function global:docker {
